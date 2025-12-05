@@ -302,6 +302,7 @@ class DocExtension(Extension):
                 "collapse": nodes.Const(False),
                 "literal": nodes.Const(False),
                 "markdown": nodes.Const(False),
+                "toc": nodes.Const(True),
             },
         )
 
@@ -335,17 +336,24 @@ class DocExtension(Extension):
         collapse: bool,
         literal: bool,
         markdown: bool,
+        toc: bool,
         caller,
     ):
         stack = self.environment.section_stack
         prefix = self.environment.anchor_prefix
-        toc = self.environment.toc
+        toc_dict = self.environment.toc
+        prev_cur = toc_dict["cur"]
 
-        # Insert ToC
-        toc["cur"][title] = {}
-        prev_cur = toc["cur"]
-        toc["cur"] = toc["cur"][title]
-        toc["glossary"][title] = toc["cur"]
+        if toc is False:
+            toc_dict["cur"] = False
+        elif prev_cur is not False:
+            # Insert ToC
+            toc_dict["cur"][title] = {}
+            toc_dict["cur"] = toc_dict["cur"][title]
+            toc_dict["glossary"][title] = toc_dict["cur"]
+        else:
+            # Don't include nested sections if parents are excluded
+            toc = False
 
         # Push new depth
         stack.append(title)
@@ -356,7 +364,8 @@ class DocExtension(Extension):
             anchor = slugify(title)
         anchor = resolve_anchor(anchor, prefix=prefix, literal=literal)
         self.environment.anchor_prefix = anchor
-        toc["cur"]["__a__"] = anchor
+        if toc is not False:
+            toc_dict["cur"]["__a__"] = anchor
 
         # Evaluate heading
         heading_text = self.environment.filters["heading"](
@@ -370,7 +379,8 @@ class DocExtension(Extension):
             content = content[1:]
 
         stack.pop()
-        toc["cur"] = prev_cur
+        if toc is not False:
+            toc_dict["cur"] = prev_cur
         self.environment.anchor_prefix = prefix
 
         if collapse and self.environment.emmylua_render["fmt"] == "markdown":
