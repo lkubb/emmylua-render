@@ -8,7 +8,7 @@
 {%-     set sig = cls.name_parts | last ~ ":" ~ sig %}
 {%-   endif %}
 {%- endif %}
-{%- section sig with anchor=anch literal=true %}
+{%- section sig with anchor=anch literal=true collapse=true %}
 
 {%-   if fun.deprecated %}
 **DEPRECATED:** {{ fun.deprecated_reason | trim | indent(12) }}

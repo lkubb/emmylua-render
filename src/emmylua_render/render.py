@@ -299,6 +299,7 @@ class DocExtension(Extension):
             parser,
             {
                 "anchor": nodes.Const(True),
+                "collapse": nodes.Const(False),
                 "literal": nodes.Const(False),
                 "markdown": nodes.Const(False),
             },
@@ -331,6 +332,7 @@ class DocExtension(Extension):
         title: str,
         *,
         anchor: str | Literal[True],
+        collapse: bool,
         literal: bool,
         markdown: bool,
         caller,
@@ -371,6 +373,32 @@ class DocExtension(Extension):
         toc["cur"] = prev_cur
         self.environment.anchor_prefix = prefix
 
+        if collapse and self.environment.emmylua_render["fmt"] == "markdown":
+            heading_lines = heading_text.splitlines()
+            try:
+                anchor_lineno = next(
+                    i for i, line in enumerate(heading_lines) if line.startswith("<a ")
+                )
+            except StopIteration:
+                anchor_line, heading_lines = "", heading_text
+            else:
+                anchor_line, heading_lines = (
+                    heading_lines[anchor_lineno],
+                    "\n".join(heading_lines[anchor_lineno + 1 :]),
+                )
+            return f"""
+{anchor_line}
+<details>
+  <summary>
+
+{heading_lines.strip("\n")}
+
+  </summary>
+
+{content.strip("\n")}
+
+</details>
+"""
         return f"\n{heading_text}\n{content}"
 
 
