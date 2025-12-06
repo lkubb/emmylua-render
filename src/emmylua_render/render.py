@@ -466,7 +466,12 @@ class MarkdownRenderer(Renderer):
         while lines and not (first_line := lines.pop(0)).strip():
             ret.append("")
         if first_line:
-            ret.append(f"{first_line}{anchor_tag}")
+            if first_line.endswith("\\"):
+                suffix = re.findall(r"([\\]+)$", first_line)[0]
+                first_line = first_line.rstrip("\\")
+                ret.append(f"{first_line}{anchor_tag}{suffix}")
+            else:
+                ret.append(f"{first_line}{anchor_tag}")
             ret.extend(lines)
         else:
             ret.append(anchor_tag)
