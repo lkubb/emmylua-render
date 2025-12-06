@@ -457,7 +457,7 @@ class MarkdownRenderer(Renderer):
         literal: bool = False,
     ) -> str:
         if prefix and not literal:
-            anchor = "-".join((anchor, prefix))
+            anchor = "-".join((prefix, anchor))
         anchor_tag = f'<a id="{anchor}"></a>'
         lines = line.splitlines()
         if not lines:
