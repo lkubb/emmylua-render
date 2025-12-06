@@ -356,3 +356,23 @@ def test_blockquote():
   > length?
     """.rstrip(" ")
     assert render(text) == expected
+
+
+def test_note():
+    text = dedent(
+        """
+        Making a wild claim[^1], which implicates stuff.
+
+        Foo bar baz
+
+        [^1]: qualification
+        """
+    )
+    expected = dedent(
+        """\
+        Making a wild claim (qualification), which implicates stuff.
+
+        Foo bar baz
+        """
+    )
+    assert render(text) == expected

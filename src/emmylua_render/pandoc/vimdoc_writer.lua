@@ -279,16 +279,28 @@ local function endswith(s, suffix)
   return suffix == "" or string.sub(tostring(s), -#suffix) == suffix
 end
 
+---@param s string|pandoc.Doc
+---@param chars string
+---@return string
 local function lstrip(s, chars)
-  return string.match(s, "^[" .. chars .. "]*(.-)$")
+  s = tostring(s)
+  return string.match(s, "^[" .. chars .. "]*(.-)$") or s
 end
 
+---@param s string|pandoc.Doc
+---@param chars string
+---@return string
 local function rstrip(s, chars)
-  return string.match(s, "^(.-)[" .. chars .. "]*$")
+  s = tostring(s)
+  return string.match(s, "^(.-)[" .. chars .. "]*$") or s
 end
 
+---@param s string|pandoc.Doc
+---@param chars string
+---@return string
 local function strip(s, chars)
-  return string.match(s, "^[" .. chars .. "]*" .. "(.-)[" .. chars .. "]*$")
+  s = tostring(s)
+  return string.match(s, "^[" .. chars .. "]*" .. "(.-)[" .. chars .. "]*$") or s
 end
 
 -- patterns are anchored to the start automatically
@@ -611,7 +623,7 @@ Writer.Inline.Quoted = function(el)
 end
 
 Writer.Inline.Note = function(el)
-  return dump_blocks(el.content, lo.blanklines(0))
+  return " " .. wrap(strip(dump_blocks(el.content, lo.blanklines(0)), "%s"), "(", ")")
 end
 
 Writer.Inline.Span = function(el)
