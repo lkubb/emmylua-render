@@ -71,6 +71,7 @@
           {{ param.desc | trim | vimdoc(indent=10) | trim }}
 {%-       endif %}
 {%-       if param.typ | should_expand and param.typ.fields %}{{ "\n" if param.desc else "" }}
+{%-       para with collapse=true %}
           Table fields:
 {%-         for attr, val in ((param.typ.fields or {}) | dict).items() %}
 {%-           if val.is_optional %}
@@ -82,6 +83,7 @@
               {{ val.desc | trim | vimdoc(indent=14) | trim }}
 {%-           endif %}
 {%-         endfor %}
+{%-       endpara %}
 {%-       endif %}
 {%-     endfor %}
 {%-   endif %}

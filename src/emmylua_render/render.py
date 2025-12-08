@@ -296,7 +296,9 @@ class DocExtension(Extension):
             {% endpara %}
         """
         lineno = parser.stream.current.lineno
-        kwargs = self._parse_kwargs(parser, {"markdown": nodes.Const(False)})
+        kwargs = self._parse_kwargs(
+            parser, {"collapse": nodes.Const(False), "markdown": nodes.Const(False)}
+        )
 
         body = parser.parse_statements(["name:endpara"], drop_needle=True)
 
@@ -325,6 +327,7 @@ class DocExtension(Extension):
             {
                 "anchor": nodes.Const(True),
                 "collapse": nodes.Const(False),
+                "indent": nodes.Const(0),
                 "literal": nodes.Const(False),
                 "markdown": nodes.Const(False),
                 "toc": nodes.Const(True),
@@ -355,12 +358,24 @@ class DocExtension(Extension):
             content, name, prefix=prefix, literal=literal
         )
 
-    def _render_para(self, *, markdown: bool, caller):
+    def _render_para(self, *, collapse: bool, markdown: bool, caller):
         content = caller()
         if markdown and self.environment.emmylua_render["fmt"] != "markdown":
             content = self.environment.filters["vimdoc"](content)
         if content and content[0] == "\n":
             content = content[1:]
+        if collapse:
+            # Vimdoc collapse is modeled with marker folds
+            if self.environment.emmylua_render["fmt"] == "vimdoc":
+                content_lines = content.splitlines()
+                first_line, rest = content_lines[0], content_lines[1:]
+                return join(("", first_line + "{{{", *rest, "}}}"))
+
+            return f"""
+<details>
+{content.strip("\n")}
+</details>
+"""
         return "\n" + content
 
     def _render_section(
@@ -369,6 +384,7 @@ class DocExtension(Extension):
         *,
         anchor: str | Literal[True],
         collapse: bool,
+        indent: int = 0,
         literal: bool,
         markdown: bool,
         toc: bool,
@@ -410,11 +426,12 @@ class DocExtension(Extension):
             prefix=prefix,
             literal=True,
             anchor_force_nl=collapse,
+            indent=indent,
         )
 
         content = caller()
         if markdown and self.environment.emmylua_render["fmt"] != "markdown":
-            content = self.environment.filters["vimdoc"](content)
+            content = self.environment.filters["vimdoc"](content, indent=indent)
         if content and content[0] == "\n":
             content = content[1:]
 
@@ -534,6 +551,7 @@ class MarkdownRenderer(Renderer):
         prefix: str,
         literal: bool = False,
         anchor_force_nl: bool = False,
+        indent: int = 0,  # ignored
     ) -> str:
         level += self.increase_level
         heading = f"{'#' * max(1, level)} {text}"
@@ -608,6 +626,7 @@ class VimHelpRenderer(Renderer):
         prefix: str,
         literal: bool = False,
         anchor_force_nl: bool = False,
+        indent: int = 0,
     ) -> str:
         if anchor is True:
             anchor = slugify(text)
@@ -638,9 +657,11 @@ class VimHelpRenderer(Renderer):
         if level == 1:
             out.append(self.hr())
         if anchor:
-            out.append(self.anchor(text, anchor, force_nl=force_nl).lstrip("\n"))
+            out.append(
+                self.anchor(" " * indent + text, anchor, force_nl=force_nl).lstrip("\n")
+            )
         else:
-            out.append(text)
+            out.append(" " * indent + text)
         return "\n".join(out)
 
     def hr(self, char: str = "=") -> str:
