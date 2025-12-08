@@ -8,6 +8,7 @@ targeting newlines and text length.
 """
 
 import re
+import unicodedata
 from abc import ABC, abstractmethod
 from fnmatch import fnmatchcase
 from functools import wraps
@@ -504,6 +505,18 @@ def join(it):
     return "\n".join(it)
 
 
+def hidden_len(s):
+    res = 0
+    res += len(re.findall(r"(`[^\n`]+`)", s)) * 2
+    res += len(re.findall(r"(\|[^\s|]+\|)", s)) * 2
+    res += len(re.findall(r"(?:\s|^)(\*[^\s\*]+\*)", s)) * 2
+    return res
+
+
+def uni_drift(s):
+    return sum(int(unicodedata.east_asian_width(c) == "W") for c in s)
+
+
 class Renderer(ABC):
     @abstractmethod
     def anchor(self, line: str, anchor: str) -> str:
@@ -523,6 +536,39 @@ class Renderer(ABC):
     @abstractmethod
     def hr(self, char: str = "*") -> str:
         raise NotImplementedError
+
+    def cols(
+        self,
+        one,
+        two,
+        *,
+        width=78,
+        fill=" ",
+        spacing=" ",
+        one_width=None,
+        split_before=False,
+        force_split=False,
+    ):
+        one_spaced, two_spaced = one + spacing, spacing + two
+        one_width, two_width = one_width or len(one_spaced), len(two_spaced)
+        one_drift, two_drift = uni_drift(one_spaced), uni_drift(two_spaced)
+        one_hidden, two_hidden = hidden_len(one_spaced), hidden_len(two_spaced)
+        effective_width = width + one_hidden + two_hidden
+
+        if force_split or (one_width + two_width > effective_width):
+            lines = []
+            if fill == " ":
+                lines.append(one)
+            else:
+                lines.append(
+                    f"{one_spaced:{fill != ' ' and fill or ''}<{width + one_hidden - one_drift}}",
+                )
+            lines.append(f"{two:{fill}>{width + two_hidden - two_drift}}")
+            if split_before:
+                lines.reverse()
+            return "\n".join(lines)
+        fill_cnt = effective_width - one_width - one_drift - two_drift
+        return f"{one_spaced}{two_spaced:{fill}>{fill_cnt}}"
 
 
 class MarkdownRenderer(Renderer):
@@ -618,20 +664,19 @@ class VimHelpRenderer(Renderer):
         anchor_tag = wrap(anchor, "*")
         lines = line.splitlines()
         if not lines:
-            return f"{anchor_tag:>{self.width}}"
+            return self.cols("", anchor_tag, width=self.width)
+            # return f"{anchor_tag:>{self.width}}"
         ret = []
         while lines and not (first_line := lines.pop(0)).strip():
             ret.append("")
-        if (
-            first_line
-            and not force_nl
-            and len(first_line) + len(anchor_tag) + 2 < self.width
-        ):
-            anchor_width = self.width - len(first_line)
-            ret.append(f"{first_line}{anchor_tag:>{anchor_width}}")
+        if first_line:
+            ret.append(
+                self.cols(
+                    first_line, anchor_tag, split_before=True, force_split=force_nl
+                )
+            )
         else:
-            ret.append(f"{anchor_tag:>{self.width}}")
-            ret.append(first_line)
+            ret.append(self.cols("", anchor_tag, width=self.width))
         ret.extend(lines)
         return join(ret)
 

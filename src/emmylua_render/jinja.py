@@ -166,10 +166,12 @@ class JinjaRenderer:
         self.add_filter("strip", lambda x: (x or "").strip())
         self.add_filter("str", str)
         self.add_filter("dict", dict)
+        self.add_filter("cols", rend.cols)
         self.add_global("hr", rend.hr())
         self.add_global("toc", TOC_INSERT_MARKER)
         self.add_global("PROJECT", project_name)
         self.add_global("extract_lines", extract_lines)
+        self.add_test("startswith", lambda x, y: x.startswith(y))
         self.env.extend(
             emmylua_render={
                 "project_name": project_name,
