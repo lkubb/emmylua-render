@@ -297,7 +297,12 @@ class DocExtension(Extension):
         """
         lineno = parser.stream.current.lineno
         kwargs = self._parse_kwargs(
-            parser, {"collapse": nodes.Const(False), "markdown": nodes.Const(False)}
+            parser,
+            {
+                "collapse": nodes.Const(False),
+                "markdown": nodes.Const(False),
+                "summary": nodes.Const(""),
+            },
         )
 
         body = parser.parse_statements(["name:endpara"], drop_needle=True)
@@ -358,10 +363,12 @@ class DocExtension(Extension):
             content, name, prefix=prefix, literal=literal
         )
 
-    def _render_para(self, *, collapse: bool, markdown: bool, caller):
+    def _render_para(self, *, collapse: bool, markdown: bool, summary: str, caller):
         content = caller()
         if markdown and self.environment.emmylua_render["fmt"] != "markdown":
             content = self.environment.filters["vimdoc"](content)
+            if collapse and summary:
+                summary = self.environment.filters["vimdoc"](summary)
         if content and content[0] == "\n":
             content = content[1:]
         if collapse:
@@ -369,15 +376,19 @@ class DocExtension(Extension):
             if self.environment.emmylua_render["fmt"] == "vimdoc":
                 content_lines = content.splitlines()
                 first_line, rest = content_lines[0], content_lines[1:]
-                return join(("", first_line + "{{{", *rest, "}}}"))
+                ret = [""]
+                if summary:
+                    ret.append(summary)
+                ret.extend([first_line + "{{{", *rest, "}}}"])
+                return join(ret)
 
-            return f"""
-<details>
+            ret = ["", "<details>", ""]
+            if summary:
+                ret.extend(["<summary>", "", summary, "", "</summary>", ""])
+            ret.append(content.strip("\n"))
+            ret.extend(["", "</details>"])
+            return join(ret)
 
-{content.strip("\n")}
-
-</details>
-"""
         return "\n" + content
 
     def _render_section(
