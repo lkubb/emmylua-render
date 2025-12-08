@@ -600,7 +600,7 @@ class VimHelpRenderer(Renderer):
         anchor_tag = wrap(anchor, "*")
         lines = line.splitlines()
         if not lines:
-            return anchor_tag
+            return f"{anchor_tag:>{self.width}}"
         ret = []
         while lines and not (first_line := lines.pop(0)).strip():
             ret.append("")
