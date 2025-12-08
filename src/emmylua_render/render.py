@@ -368,7 +368,7 @@ class DocExtension(Extension):
         if markdown and self.environment.emmylua_render["fmt"] != "markdown":
             content = self.environment.filters["vimdoc"](content)
             if collapse and summary:
-                summary = self.environment.filters["vimdoc"](summary)
+                summary = self.environment.filters["vimdoc"](summary).strip("\n")
         if content and content[0] == "\n":
             content = content[1:]
         if collapse:
@@ -379,7 +379,12 @@ class DocExtension(Extension):
                 ret = [""]
                 if summary:
                     ret.append(summary)
-                ret.extend([first_line + "{{{", *rest, "}}}"])
+                if re.match(r"\s*>\w*$", first_line):
+                    # code block
+                    ret.extend(["{{{", first_line])
+                else:
+                    ret.append(first_line + "{{{")
+                ret.extend([*rest, "}}}", ""])
                 return join(ret)
 
             ret = ["", "<details>", ""]
