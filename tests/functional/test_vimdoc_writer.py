@@ -23,6 +23,15 @@ def test_para():
     assert all(len(line) <= 78 for line in rendered.splitlines())
 
 
+def test_unicode_wrap():
+    """
+    Ensure word splitting does not break unicode whitespace chars
+    """
+    text = "Comprehensive snapshots are cool"
+    rend = render(text)
+    assert rend == "Comprehensive snapshots are cool\n"
+
+
 @pytest.mark.parametrize(
     "inpt,expected",
     (

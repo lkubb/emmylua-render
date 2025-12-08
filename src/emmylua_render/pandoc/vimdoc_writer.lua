@@ -202,6 +202,22 @@ local function wrap(s, pre, post)
   return s:inside(pre, post)
 end
 
+---@diagnostic disable-next-line: need-check-nil
+local nonspace = lpeg.C((1 - lpeg.S(" \t\r\n\f\v")) ^ 1)
+
+---@diagnostic disable-next-line: need-check-nil
+local splitter = lpeg.Ct(nonspace * (lpeg.S(" \t\r\n\f\v") ^ 1 * nonspace) ^ 0)
+
+--- Split a string into tokens delimited by whitespace.
+--- This is a workaround for unicode handling - lua patterns work on the byte-level.
+--- We're still not splitting on unicode whitespace, we're just not breaking them.
+---@param s string
+---@return string[]
+function split_words(s)
+  ---@diagnostic disable-next-line: undefined-field, need-check-nil
+  return splitter:match(s) or {}
+end
+
 ---@param text string|pandoc.Doc
 ---@param width? integer
 ---@param opts? {indent?: integer, soft_max?: integer, ignore_last?: boolean} #
@@ -217,7 +233,7 @@ local function wrapParagraph(text, width, opts)
   opts = opts or {}
   local buf = {}
   local nobreak = false
-  for word in text:gmatch("%S+") do
+  for _, word in ipairs(split_words(text)) do
     -- Avoid breaking `literal stuff` (should be on the same line)
     local _, cnt = word:gsub("`", "")
     if cnt and (cnt % 2) ~= 0 then
@@ -236,6 +252,7 @@ local function wrapParagraph(text, width, opts)
   if #buf > 0 then table.insert(words, table.concat(buf, " ")) end
   opts.ignore_last = true
   local lines = balanced_wrap(words, width, opts)
+  -- return join(words, " ")
   return join(lines)
 end
 
@@ -574,12 +591,8 @@ Writer.Inline.Emph = function(el)
 end
 
 Writer.Inline.Strong = function(el)
-  local text = dump_inlines(el.content)
-  if tostring(text):find("%s") then
-    return wrap(text, "__", "__")
-  else
-    return wrap(text, "{", "}")
-  end
+  local text = tostring(dump_inlines(el.content)):gsub("%s", " ") -- this character is a four-em-space, which allows multi-word highlights inside braces
+  return wrap(text, "{", "}")
 end
 
 Writer.Inline.Subscript = function(el)
