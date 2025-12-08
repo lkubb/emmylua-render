@@ -90,7 +90,7 @@ class Doc:
 
 
 class DocExtension(Extension):
-    tags = {"anchor", "section"}
+    tags = {"anchor", "para", "section"}
     prefix_initialized: bool = False
 
     def __init__(self, environment):
@@ -287,6 +287,29 @@ class DocExtension(Extension):
             body,
         ).set_lineno(lineno)
 
+    def para(self, parser: Parser) -> Node:
+        """
+        Parse a tag of the form:
+
+            {% para markdown=true %}
+            ...
+            {% endpara %}
+        """
+        lineno = parser.stream.current.lineno
+        kwargs = self._parse_kwargs(parser, {"markdown": nodes.Const(False)})
+
+        body = parser.parse_statements(["name:endpara"], drop_needle=True)
+
+        return nodes.CallBlock(
+            self.call_method(
+                "_render_para",
+                kwargs=[Keyword(k, v) for k, v in kwargs.items()],
+            ),
+            [],
+            [],
+            body,
+        ).set_lineno(lineno)
+
     def section(self, parser: Parser) -> Node:
         """
         Parse a tag of the form:
@@ -331,6 +354,14 @@ class DocExtension(Extension):
         return "\n" + self.environment.filters["anchor"](
             content, name, prefix=prefix, literal=literal
         )
+
+    def _render_para(self, *, markdown: bool, caller):
+        content = caller()
+        if markdown and self.environment.emmylua_render["fmt"] != "markdown":
+            content = self.environment.filters["vimdoc"](content)
+        if content and content[0] == "\n":
+            content = content[1:]
+        return "\n" + content
 
     def _render_section(
         self,
