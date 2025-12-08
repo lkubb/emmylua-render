@@ -373,7 +373,9 @@ class DocExtension(Extension):
 
             return f"""
 <details>
+
 {content.strip("\n")}
+
 </details>
 """
         return "\n" + content
