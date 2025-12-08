@@ -284,7 +284,7 @@ end
 ---@return string
 local function lstrip(s, chars)
   s = tostring(s)
-  return string.match(s, "^[" .. chars .. "]*(.-)$") or s
+  return s:match("^[" .. chars .. "]*(.-)$") or s
 end
 
 ---@param s string|pandoc.Doc
@@ -292,7 +292,7 @@ end
 ---@return string
 local function rstrip(s, chars)
   s = tostring(s)
-  return string.match(s, "^(.-)[" .. chars .. "]*$") or s
+  return s:match("^(.-)[" .. chars .. "]*$") or s
 end
 
 ---@param s string|pandoc.Doc
@@ -300,7 +300,17 @@ end
 ---@return string
 local function strip(s, chars)
   s = tostring(s)
-  return string.match(s, "^[" .. chars .. "]*" .. "(.-)[" .. chars .. "]*$") or s
+  return s:match("^[" .. chars .. "]*" .. "(.-)[" .. chars .. "]*$") or s
+end
+
+---@param s string|pandoc.Doc String to slugify
+---@param chars? string Chars to replace. Defaults to `[%W_]`
+---@return string
+local function slugify(s, chars)
+  s = tostring(s)
+  chars = chars or "[%W_]"
+  local res = s:gsub(chars, "-"):gsub("[-]+", "-")
+  return strip(res, "-"):lower()
 end
 
 -- patterns are anchored to the start automatically
@@ -589,12 +599,22 @@ Writer.Inline.Strikeout = function(el)
 end
 
 Writer.Inline.Link = function(el)
-  local s = dump_inlines(el.content)
+  local s = tostring(dump_inlines(el.content))
   local tgt = el.target
   if startswith(tgt, "https://neovim.io/doc/") then
     return wrap(s, "|")
   elseif startswith(tgt, "#") then
-    return s .. " |" .. tgt:lower():sub(2):gsub("%s", "-") .. "|"
+    local tname = tgt:sub(2):gsub("%s", "-")
+    local s_slug = slugify(s)
+    if
+      tname == s_slug
+      or s:lower() == tname:lower()
+      or endswith(tname:lower(), "-" .. s:lower())
+      or endswith(tname:lower(), "-" .. s_slug)
+    then
+      return wrap(tname, "|")
+    end
+    return s .. " (|" .. tname .. "|)"
   elseif startswith(s, "http") then
     return wrap(s, "<", ">")
   else

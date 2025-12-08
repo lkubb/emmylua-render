@@ -23,10 +23,33 @@ def test_para():
     assert all(len(line) <= 78 for line in rendered.splitlines())
 
 
-def test_link():
-    text = "[some description](#link-target)"
-    rendered = render(text)
-    assert rendered == "some description |link-target|\n"
+@pytest.mark.parametrize(
+    "inpt,expected",
+    (
+        (
+            "[help-writing](https://neovim.io/doc/user/helphelp.html#_writing-help-files)",
+            "|help-writing|",
+        ),
+        ("[some description](#link-target)", "some description (|link-target|)"),
+        ("[concepts](#concepts)", "|concepts|"),
+        ("[Concepts](#concepts)", "|concepts|"),
+        ("[Concepts](#foo-concepts)", "|foo-concepts|"),
+        (
+            "[Limitations and caveats](#limitations-and-caveats)",
+            "|limitations-and-caveats|",
+        ),
+        (
+            "[Limitations and caveats](#foo-limitations-and-caveats)",
+            "|foo-limitations-and-caveats|",
+        ),
+        ("[Foo Bar](https://foo.bar/baz)", "Foo Bar <https://foo.bar/baz>"),
+        ("[https://foo.bar/baz](https://foo.bar/baz)", "<https://foo.bar/baz>"),
+        ("[Foo Bar](matrix://foo.bar/baz)", "Foo Bar <matrix://foo.bar/baz>"),
+    ),
+)
+def test_link(inpt, expected):
+    rendered = render(inpt).rstrip("\n")
+    assert rendered == expected
 
 
 def test_vimhelp_link():
@@ -127,7 +150,7 @@ def test_flat_unordered_list(style):
         """
         • foo is {bold}
         • bar is _italic_
-        • create a hyperlink |target|
+        • create a hyperlink (|target|)
         • so, what happens with reaaaaaaally long lines? are they wrapped
           automatically or do I have to do something? just for the lulz, it
           seems I have to do something, but let’s try anyways
