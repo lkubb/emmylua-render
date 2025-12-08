@@ -404,7 +404,12 @@ class DocExtension(Extension):
 
         # Evaluate heading
         heading_text = self.environment.filters["heading"](
-            title, level, anchor=anchor, prefix=prefix, literal=True
+            title,
+            level,
+            anchor=anchor,
+            prefix=prefix,
+            literal=True,
+            anchor_force_nl=collapse,
         )
 
         content = caller()
@@ -418,7 +423,12 @@ class DocExtension(Extension):
             toc_dict["cur"] = prev_cur
         self.environment.anchor_prefix = prefix
 
-        if collapse and self.environment.emmylua_render["fmt"] == "markdown":
+        if collapse:
+            # Vimdoc collapse is modeled with marker folds
+            if self.environment.emmylua_render["fmt"] == "vimdoc":
+                return join((heading_text, "{{{", content.rstrip("\n"), "}}}", ""))
+
+            # Markdown collapse uses raw HTML, works at least in GFM (GitHub-flavored Markdown)
             heading_lines = heading_text.splitlines()
             try:
                 anchor_lineno = next(
@@ -490,6 +500,7 @@ class MarkdownRenderer(Renderer):
         *,
         prefix: str | None = None,
         literal: bool = False,
+        force_nl: bool = False,
     ) -> str:
         if prefix and not literal:
             anchor = "-".join((prefix, anchor))
@@ -501,7 +512,9 @@ class MarkdownRenderer(Renderer):
         while lines and not (first_line := lines.pop(0)).strip():
             ret.append("")
         if first_line:
-            if first_line.endswith("\\"):
+            if force_nl:
+                ret.extend((anchor_tag, first_line))
+            elif first_line.endswith("\\"):
                 suffix = re.findall(r"([\\]+)$", first_line)[0]
                 first_line = first_line.rstrip("\\")
                 ret.append(f"{first_line}{anchor_tag}{suffix}")
@@ -520,6 +533,7 @@ class MarkdownRenderer(Renderer):
         *,
         prefix: str,
         literal: bool = False,
+        anchor_force_nl: bool = False,
     ) -> str:
         level += self.increase_level
         heading = f"{'#' * max(1, level)} {text}"
@@ -530,7 +544,13 @@ class MarkdownRenderer(Renderer):
             # Pandoc Markdown would work with this:
             # heading += f" {{#{anchor}}}"
             # But GitHub does not support that extension. Possible workaround:
-            return join(("", self.anchor("", anchor, literal=True), heading))
+            return join(
+                (
+                    "",
+                    self.anchor("", anchor, literal=True, force_nl=anchor_force_nl),
+                    heading,
+                )
+            )
         return heading
 
     def hr(self, char: str = "*") -> str:
@@ -587,11 +607,12 @@ class VimHelpRenderer(Renderer):
         *,
         prefix: str,
         literal: bool = False,
+        anchor_force_nl: bool = False,
     ) -> str:
         if anchor is True:
             anchor = slugify(text)
         anchor = resolve_anchor(anchor, prefix, literal=literal)
-        force_nl = False
+        force_nl = anchor_force_nl
         if level == 2:
             # Don't uppercase literal strings
             literal_str = False
