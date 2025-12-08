@@ -270,7 +270,9 @@ class DocExtension(Extension):
         """
         lineno = parser.stream.current.lineno
         name = parser.parse_expression()
-        kwargs = self._parse_kwargs(parser, {"literal": nodes.Const(False)})
+        kwargs = self._parse_kwargs(
+            parser, {"literal": nodes.Const(False), "markdown": nodes.Const(False)}
+        )
 
         body = parser.parse_statements(["name:endanchor"], drop_needle=True)
 
@@ -319,9 +321,11 @@ class DocExtension(Extension):
             body,
         ).set_lineno(lineno)
 
-    def _render_anchor(self, name: str, *, literal: bool, caller):
+    def _render_anchor(self, name: str, *, literal: bool, markdown: bool, caller):
         prefix = self.environment.anchor_prefix
         content = caller()
+        if markdown and self.environment.emmylua_render["fmt"] != "markdown":
+            content = self.environment.filters["vimdoc"](content)
         if content and content[0] == "\n":
             content = content[1:]
         return "\n" + self.environment.filters["anchor"](
