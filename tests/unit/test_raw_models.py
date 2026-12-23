@@ -40,7 +40,7 @@ def test_restrict_visibility(api_index):
         api_index.types["demo.Opts"].members
     )
     api = api_index.types["demo.Api"]
-    assert set(api.members) == {"setup", "get", "inferred"}
+    assert set(api.members) == {"setup", "get", "run", "inferred"}
     assert "demo.Session" in api_index.classes
 
 

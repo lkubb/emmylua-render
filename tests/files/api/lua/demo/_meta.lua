@@ -4,6 +4,9 @@
 --- How chatty the plugin is.
 ---@alias Level "trace"|"debug"|"info"|"warn"|"error"|"off"
 
+--- How to trade speed for safety.
+---@alias Mode "fast"|"safe"
+
 --- More members than EmmyLua shows when it resolves the alias.
 ---@alias Event "attach"|"detach"|"save"|"load"|"delete"|"restore"|"reset"|"rename"|"list"
 
@@ -33,6 +36,9 @@
 ---@field side? Twin.One Which side to pick.
 ---@field on_event? Hook Called on events.
 ---@field id? Id Either works.
+---@field mode Mode
+---@field fallback_mode? Mode
+---@field modes Mode[] Modes to try in order.
 ---@field limits? (integer|boolean)? Limits, if any.
 ---@field inner Inner Nested options.
 ---@field flags { async: boolean, string: string, [1]: integer } Keywords are fine as names.

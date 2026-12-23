@@ -9,6 +9,7 @@ from emmylua_render.raw_models import Index
 from emmylua_render.type_parser import AliasType, OptionalType, TypeParser, UnionType
 
 LEVEL = '("trace"|"debug"|"info"|"warn"|"error"|"off")'
+EVENT = '("attach"|"detach"|"save"|"load"|"delete"|"restore"|"reset"|"rename"|"list")'
 
 
 @pytest.mark.parametrize(
@@ -20,7 +21,7 @@ LEVEL = '("trace"|"debug"|"info"|"warn"|"error"|"off")'
         '("off"|"trace"|"debug"|"info"|"warn"|"error")?',
     ),
 )
-def test_optional_union_alias(api_parser, ts):
+def test_optional_union_alias_of_literals(api_parser, ts):
     """`Level?` is randomly dumped as reference or as its (optional) definition."""
     res = api_parser.parse(ts)
     assert isinstance(res, OptionalType)
@@ -43,10 +44,106 @@ def test_abbreviated_union_alias(api_parser, ts):
 
 
 def test_nested_union_alias(api_parser):
-    res = api_parser.parse(f"table<string,{LEVEL}?>")
-    assert str(res) == "table<string,demo.Level?>"
-    res = api_parser.parse(f"fun(level: {LEVEL}?) -> {LEVEL}?")
-    assert str(res) == "fun(level: demo.Level?) -> demo.Level?"
+    for level in ("demo.Level", LEVEL):
+        res = api_parser.parse(f"table<string,{level}?>")
+        assert str(res) == "table<string,demo.Level?>"
+        res = api_parser.parse(f"fun(level: {level}?) -> {level}?")
+        assert str(res) == "fun(level: demo.Level?) -> demo.Level?"
+
+
+@pytest.mark.parametrize(
+    "ts,expected",
+    (
+        ("demo.Level", LEVEL),
+        ("demo.Level?", f"{LEVEL}?"),
+        (f"{LEVEL}?", f"{LEVEL}?"),
+        ("demo.Event?", f"{EVENT}?"),
+        ('("attach"|"detach"|"save"|"load"|"delete"|"restore"...)?', f"{EVENT}?"),
+        ("demo.Id", "(string|integer)"),
+        ("demo.Twin.One", '("left"|"right")'),
+    ),
+)
+def test_member_type_is_inlined(api_parser, ts, expected):
+    """
+    If a field/parameter is nothing but a reference to an alias of a union
+    of literals/basic types, we want to see the values (all of them).
+    """
+    res, _ = api_parser.parse_member(ts)
+    assert not res.refs()
+    assert str(res) == expected
+
+
+@pytest.mark.parametrize(
+    "ts",
+    (
+        # part of a larger type
+        "demo.Level[]",
+        "demo.Level[]?",
+        "(demo.Level|integer)",
+        "table<string,demo.Level?>",
+        "fun(level: demo.Level) -> demo.Level?",
+        # not just literals and basic types
+        "demo.Tree",
+        "demo.Tree?",
+        "demo.Hook",
+        "demo.AnyOpts",
+        "demo.Leaf",
+        "string",
+    ),
+)
+def test_member_type_is_kept(api_parser, ts):
+    res, desc = api_parser.parse_member(ts)
+    assert str(res) == ts
+    assert desc is None
+
+
+def test_member_type_description(api_parser):
+    """The description of the alias can stand in for a missing one."""
+    for ts in ("demo.Mode", "demo.Mode?", '("fast"|"safe")?'):
+        assert api_parser.parse_member(ts)[1] == "How to trade speed for safety."
+    # no description
+    assert api_parser.parse_member("demo.Id")[1] is None
+
+    opts = api_parser.parse("demo.Opts")
+    assert opts.fields["mode"].desc == "How to trade speed for safety."
+    assert opts.fields["fallback_mode"].desc == "How to trade speed for safety."
+    # has its own
+    assert opts.fields["level"].desc == "Minimum level to log at."
+    # not resolved
+    assert opts.fields["modes"].desc == "Modes to try in order."
+    assert str(opts.fields["modes"].typ) == "demo.Mode[]"
+
+    run = api_parser.parse("demo.Api").funs["run"]
+    mode, level = run.parameters
+    assert (str(mode.typ), mode.desc) == (
+        '("fast"|"safe")',
+        "How to trade speed for safety.",
+    )
+    assert (str(level.typ), level.desc) == (
+        f"{LEVEL}?",
+        "Overrides the configured level.",
+    )
+    (ret,) = run.returns
+    assert (str(ret.typ), ret.desc) == (
+        '("fast"|"safe")',
+        "How to trade speed for safety.",
+    )
+
+
+@pytest.mark.parametrize("ts", ("demo.Level", "demo.Level[]?", "(demo.Level|integer)?"))
+def test_other_references_are_kept(api_parser, ts):
+    """Anything but a plain optional reference is dumped reliably."""
+    res = api_parser.parse(ts)
+    assert {ref.name for ref in res.refs()} == {"demo.Level"}
+    assert str(res) == ts
+
+
+@pytest.mark.parametrize("ts", ("demo.Tree?", "(string|demo.Tree[])?"))
+def test_optional_union_alias(api_parser, ts):
+    res = api_parser.parse(ts)
+    assert isinstance(res, OptionalType)
+    assert type(res.inner) is AliasType
+    assert str(res) == "demo.Tree?"
 
 
 @pytest.mark.parametrize(
@@ -122,21 +219,28 @@ def test_alias_definition_is_kept(api_parser):
 
 
 def test_optional_union_alias_definition():
-    """An alias of an optional union does not reference itself either."""
+    """Aliases of optional unions are optional aliases, not unions."""
     index = Index.model_validate(
         {
             "types": [
-                {"type": "alias", "name": "Side", "typ": '("left"|"right")'},
-                {"type": "alias", "name": "MaybeSide", "typ": '("left"|"right")?'},
+                {"type": "class", "name": "Cls"},
+                {"type": "alias", "name": "Spec", "typ": "(Cls|string)"},
+                {"type": "alias", "name": "MaybeSpec", "typ": "(Cls|string)?"},
+                {"type": "alias", "name": "Mode", "typ": '("auto"|boolean)'},
             ]
         }
     )
     parser = TypeParser(index)
-    maybe = parser.parse("MaybeSide")
+    maybe = parser.parse("MaybeSpec")
     assert maybe.is_optional
-    assert str(maybe.typ) == "Side?"
-    assert str(parser.parse("MaybeSide?")) == "MaybeSide"
-    assert str(parser.parse('("left"|"right")?')) == "Side?"
+    assert str(maybe.typ) == "Spec?"
+    assert str(parser.parse("MaybeSpec?")) == "MaybeSpec"
+    assert str(parser.parse("(Cls|string)?")) == "Spec?"
+    # Literals and basic types can be mixed
+    for ts in ("Mode?", '("auto"|boolean)?', '(boolean|"auto")?'):
+        assert str(parser.parse(ts)) == "Mode?"
+        assert str(parser.parse_member(ts)[0]) == '("auto"|boolean)?'
+    assert str(parser.parse_member("MaybeSpec")[0]) == "MaybeSpec"
 
 
 def test_abbreviated_nested_members(api_parser):
@@ -187,6 +291,7 @@ def test_alias_of_alias():
     for ts in ("Side?", "Edge?", '("left"|"right")?'):
         assert str(parser.parse(ts)) == '("left"|"right")?'
     assert str(parser.parse("Edge")) == "Edge"
+    assert str(parser.parse_member("Edge")[0]) == '("left"|"right")'
 
 
 def test_cyclic_aliases():
@@ -218,5 +323,6 @@ def test_cyclic_aliases():
 
 def test_normalization_can_be_disabled(api_index):
     parser = TypeParser(api_index, normalize=False)
-    assert str(parser.parse(f"{LEVEL}?")) == f"{LEVEL}?"
+    assert str(parser.parse("demo.Level?")) == "demo.Level?"
+    assert str(parser.parse("(string|demo.Tree[])?")) == "(string|demo.Tree[])?"
     assert str(parser.parse("demo.Hook?")) == "demo.Hook?"

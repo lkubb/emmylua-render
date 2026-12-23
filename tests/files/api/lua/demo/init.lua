@@ -35,6 +35,12 @@ function M.setup(opts) end
 ---@return T? session The session, if any.
 function M.get(name, kind, ...) end
 
+--- Run something.
+---@param mode Mode
+---@param level? Level Overrides the configured level.
+---@return Mode
+function M.run(mode, level) end
+
 --- Returns something EmmyLua needs to infer.
 function M.inferred(a, b)
   return {

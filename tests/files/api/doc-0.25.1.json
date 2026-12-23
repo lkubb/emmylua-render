@@ -26,10 +26,10 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 19
+          "line": 22
         }
       ],
-      "typ": "demo.Opts {\n    level = (\"trace\"|\"debug\"|\"info\"|\"warn\"|\"error\"|\"off\")?,\n    event = (\"attach\"|\"detach\"|\"save\"|\"load\"|\"delete\"|\"restore\"...)?,\n    side = (\"left\"|\"right\")?,\n    on_event = demo.Hook,\n    id = (string|integer)?,\n    limits = (boolean|integer)?,\n    inner = demo.Inner,\n    flags = { [1]: integer, async: boolean, string: string },\n    wrapped = demo.WrappedInt?,\n    transform = demo.TransformStr?,\n    partial = demo.Partial<demo.Inner>?,\n    tree = (string|demo.Tree[])?,\n    secret = string,\n    guarded = string,\n    internal = string,\n}",
+      "typ": "demo.Opts {\n    level = (\"trace\"|\"debug\"|\"info\"|\"warn\"|\"error\"|\"off\")?,\n    event = (\"attach\"|\"detach\"|\"save\"|\"load\"|\"delete\"|\"restore\"...)?,\n    side = (\"left\"|\"right\")?,\n    on_event = demo.Hook,\n    id = (string|integer)?,\n    mode = demo.Mode,\n    fallback_mode = (\"fast\"|\"safe\")?,\n    modes = demo.Mode[],\n    limits = (boolean|integer)?,\n    inner = demo.Inner,\n    flags = { [1]: integer, async: boolean, string: string },\n    wrapped = demo.WrappedInt?,\n    transform = demo.TransformStr?,\n    partial = demo.Partial<demo.Inner>?,\n    tree = (string|demo.Tree[])?,\n    secret = string,\n    guarded = string,\n    internal = string,\n}",
       "generics": [],
       "members": []
     },
@@ -127,6 +127,44 @@
         },
         {
           "type": "fn",
+          "name": "run",
+          "description": "Run something.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/init.lua",
+            "line": 42
+          },
+          "generics": [],
+          "params": [
+            {
+              "name": "mode",
+              "typ": "demo.Mode",
+              "desc": null
+            },
+            {
+              "name": "level",
+              "typ": "(\"trace\"|\"debug\"|\"info\"|\"warn\"|\"error\"|\"off\")?",
+              "desc": "Overrides the configured level."
+            }
+          ],
+          "returns": [
+            {
+              "name": null,
+              "typ": "demo.Mode",
+              "desc": null
+            }
+          ],
+          "overloads": [],
+          "is_async": false,
+          "is_meth": false,
+          "is_nodiscard": false,
+          "nodiscard_message": null
+        },
+        {
+          "type": "fn",
           "name": "inferred",
           "description": "Returns something EmmyLua needs to infer.",
           "visibility": null,
@@ -135,7 +173,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/init.lua",
-            "line": 39
+            "line": 45
           },
           "generics": [],
           "params": [
@@ -173,7 +211,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/init.lua",
-            "line": 45
+            "line": 58
           },
           "generics": [],
           "params": [],
@@ -194,7 +232,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/init.lua",
-            "line": 48
+            "line": 61
           },
           "generics": [],
           "params": [],
@@ -218,7 +256,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 66
+          "line": 72
         }
       ],
       "bases": [],
@@ -239,7 +277,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 67
+            "line": 73
           },
           "typ": "T",
           "literal": null
@@ -254,7 +292,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 68
+            "line": 74
           },
           "typ": "string?",
           "literal": null
@@ -272,7 +310,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 8
+          "line": 11
         }
       ],
       "typ": "(\"attach\"|\"detach\"|\"save\"|\"load\"|\"delete\"|\"restore\"|\"reset\"|\"rename\"|\"list\")",
@@ -290,7 +328,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 16
+          "line": 19
         }
       ],
       "typ": "(fun(event: demo.Event, session: demo.Session) -> boolean?)?",
@@ -308,7 +346,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 26
+          "line": 29
         }
       ],
       "typ": "(string|integer)",
@@ -326,7 +364,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 48
+          "line": 54
         }
       ],
       "bases": [],
@@ -342,7 +380,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 49
+            "line": 55
           },
           "typ": "demo.Leaf[]",
           "literal": null
@@ -357,7 +395,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 50
+            "line": 56
           },
           "typ": "fun(leaf: demo.Leaf, ...: string) -> (integer,string)",
           "literal": null
@@ -372,7 +410,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 51
+            "line": 57
           },
           "typ": "(async fun(leaf: demo.Leaf?))?",
           "literal": null
@@ -390,10 +428,10 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 59
+          "line": 65
         }
       ],
-      "typ": "(\"brown\"|\"green\")",
+      "typ": "(\"green\"|\"brown\")",
       "generics": [],
       "members": [
         {
@@ -406,7 +444,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 61
+            "line": 67
           },
           "typ": "string",
           "literal": "\"green\""
@@ -421,7 +459,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 62
+            "line": 68
           },
           "typ": "string",
           "literal": "\"brown\""
@@ -439,7 +477,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 54
+          "line": 60
         }
       ],
       "bases": [],
@@ -455,7 +493,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 55
+            "line": 61
           },
           "typ": "string",
           "literal": null
@@ -470,7 +508,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 56
+            "line": 62
           },
           "typ": "demo.Kind",
           "literal": null
@@ -496,6 +534,24 @@
       "members": []
     },
     {
+      "type": "alias",
+      "name": "demo.Mode",
+      "description": "How to trade speed for safety.",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 8
+        }
+      ],
+      "typ": "(\"fast\"|\"safe\")",
+      "generics": [],
+      "members": []
+    },
+    {
       "type": "class",
       "name": "demo.Opts",
       "description": "Options for everything.",
@@ -506,7 +562,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 30
+          "line": 33
         }
       ],
       "bases": [],
@@ -522,7 +578,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 31
+            "line": 34
           },
           "typ": "(\"trace\"|\"debug\"|\"info\"|\"warn\"|\"error\"|\"off\")?",
           "literal": null
@@ -537,7 +593,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 32
+            "line": 35
           },
           "typ": "(\"attach\"|\"detach\"|\"save\"|\"load\"|\"delete\"|\"restore\"...)?",
           "literal": null
@@ -552,7 +608,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 33
+            "line": 36
           },
           "typ": "(\"left\"|\"right\")?",
           "literal": null
@@ -567,7 +623,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 34
+            "line": 37
           },
           "typ": "demo.Hook",
           "literal": null
@@ -582,9 +638,54 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 35
+            "line": 38
           },
           "typ": "(string|integer)?",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "mode",
+          "description": null,
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 39
+          },
+          "typ": "demo.Mode",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "fallback_mode",
+          "description": null,
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 40
+          },
+          "typ": "(\"fast\"|\"safe\")?",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "modes",
+          "description": "Modes to try in order.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 41
+          },
+          "typ": "demo.Mode[]",
           "literal": null
         },
         {
@@ -597,7 +698,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 36
+            "line": 42
           },
           "typ": "(boolean|integer)?",
           "literal": null
@@ -612,7 +713,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 37
+            "line": 43
           },
           "typ": "demo.Inner",
           "literal": null
@@ -627,7 +728,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 38
+            "line": 44
           },
           "typ": "{ [1]: integer, async: boolean, string: string }",
           "literal": null
@@ -642,7 +743,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 39
+            "line": 45
           },
           "typ": "demo.WrappedInt?",
           "literal": null
@@ -657,7 +758,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 40
+            "line": 46
           },
           "typ": "demo.TransformStr?",
           "literal": null
@@ -672,7 +773,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 41
+            "line": 47
           },
           "typ": "demo.Partial<demo.Inner>?",
           "literal": null
@@ -687,7 +788,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 42
+            "line": 48
           },
           "typ": "(string|demo.Tree[])?",
           "literal": null
@@ -702,7 +803,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 43
+            "line": 49
           },
           "typ": "string",
           "literal": null
@@ -717,7 +818,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 44
+            "line": 50
           },
           "typ": "string",
           "literal": null
@@ -732,7 +833,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 45
+            "line": 51
           },
           "typ": "string",
           "literal": null
@@ -750,7 +851,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 25
+          "line": 28
         }
       ],
       "typ": "{ [K in keyof T]?: T[K]; }",
@@ -773,7 +874,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 71
+          "line": 77
         },
         {
           "file": "lua/demo/init.lua",
@@ -793,7 +894,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 72
+            "line": 78
           },
           "typ": "string",
           "literal": null
@@ -808,7 +909,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 73
+            "line": 79
           },
           "typ": "demo.Box<demo.Leaf>",
           "literal": null
@@ -823,7 +924,7 @@
           "tag_content": null,
           "loc": {
             "file": "lua/demo/_meta.lua",
-            "line": 74
+            "line": 80
           },
           "typ": "demo.Hook[]",
           "literal": null
@@ -927,7 +1028,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 23
+          "line": 26
         }
       ],
       "typ": "fun(value: T) -> T",
@@ -950,7 +1051,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 24
+          "line": 27
         }
       ],
       "typ": "demo.Transform<string> = fun(value: string) -> string",
@@ -968,7 +1069,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 27
+          "line": 30
         }
       ],
       "typ": "(string|demo.Tree[])",
@@ -986,7 +1087,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 11
+          "line": 14
         }
       ],
       "typ": "(\"left\"|\"right\")",
@@ -1004,7 +1105,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 13
+          "line": 16
         }
       ],
       "typ": "(\"left\"|\"right\")",
@@ -1022,7 +1123,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 21
+          "line": 24
         }
       ],
       "typ": "{ tags: string[], value: T }",
@@ -1045,7 +1146,7 @@
       "loc": [
         {
           "file": "lua/demo/_meta.lua",
-          "line": 22
+          "line": 25
         }
       ],
       "typ": "demo.Wrapped<integer> = { tags: string[], value: integer }",

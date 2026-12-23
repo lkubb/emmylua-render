@@ -38,15 +38,26 @@ emmylua-render accounts for the following:
 
 - Modules and types are dumped in random order. They are sorted by name.
 - An optional reference to an alias of a union (`---@field level? my.Level`) is randomly
-  dumped as `my.Level?` or resolved to `("debug"|"info")?`. Such unions are turned back into
-  a reference to the alias. This is not possible if several aliases are defined as the
-  same union and not done for unions that consist of basic types only (`string|integer`),
-  in which case the reference is always resolved instead.
+  dumped as `my.Level?` or resolved to `("debug"|"info")?`, which is abbreviated
+  if the union has more than 6 members. Such unions are recognized as the alias.
+  This is not possible if several aliases are defined as the same union or if the union
+  only consists of basic types (`string|integer`), in which case the reference is always
+  resolved instead.
 - An optional reference to an alias that is optional by itself is randomly dumped as
   `my.Alias` or `my.Alias?`. The redundant `?` is always dropped (the alias is still
   treated as optional).
 - The order of unions of basic types depends on the release. They are always rendered
   in the fixed order newer releases use (`(integer|boolean)` becomes `(boolean|integer)`).
+
+### Aliases of literals
+
+Aliases of unions that only consist of literals and basic types (`"debug"|"info"`,
+`"auto"|boolean`) are resolved if they are the whole type of a field, parameter or
+return value, i.e. `---@field level? my.Level` is rendered as `level? ("debug"|"info")`.
+If it has no description, the one of the alias is used.
+
+As part of a larger type (`my.Level[]`, `my.Level|integer`, `fun(level: my.Level)`),
+the alias is referenced by name and included in the type reference.
 
 ### Generic classes
 

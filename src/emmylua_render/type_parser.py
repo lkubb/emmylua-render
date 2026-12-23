@@ -479,13 +479,23 @@ class DocumentedField(DocumentedType):
     typedef: FieldMember
     typ: ResolvedType  # making this a generic yields MRO resolution issues
 
-    def __init__(self, typ: ResolvedType, *, typedef: FieldMember):
+    def __init__(
+        self,
+        typ: ResolvedType,
+        *,
+        typedef: FieldMember,
+        fallback_desc: str | None = None,
+    ):
         """
         Dynamically subclass ``typ``. For a weak justification
         of this worrying pattern, see ``OptionalType``.
+
+        ``fallback_desc`` is the description of the alias ``typ`` was
+        resolved from, if any. See ``TypeParser.parse_member``.
         """
         DocumentedType.__init__(self, typedef=typedef)
         object.__setattr__(self, "typ", typ)
+        object.__setattr__(self, "fallback_desc", fallback_desc)
         object.__setattr__(
             self, "__orig_attrs", tuple(x for x in dir(self) if not x.startswith("__"))
         )
@@ -501,11 +511,17 @@ class DocumentedField(DocumentedType):
 
     def substitute_typevars(self, typevars: dict[str, ResolvedType]) -> Self:
         inner = self.typ.substitute_typevars(typevars)
-        return DocumentedField(typedef=self.typedef, typ=inner)
+        return DocumentedField(
+            typedef=self.typedef, typ=inner, fallback_desc=self.fallback_desc
+        )
 
     @property
     def name(self) -> str:
         return self.typedef.name
+
+    @property
+    def desc(self) -> str | None:
+        return self.typedef.description or self.fallback_desc
 
     @classmethod
     def from_member(
@@ -518,8 +534,12 @@ class DocumentedField(DocumentedType):
         Bridge anonymous type strings emitted by emmylua_doc_cli with rich docs
         derived from docstrings for classes etc..
         """
-        resolved = parser.parse(getattr(member, "literal", None) or member.typ)
-        new = cls(resolved, typedef=member)
+        fallback_desc = None
+        if literal := getattr(member, "literal", None):
+            resolved = parser.parse(literal)
+        else:
+            resolved, fallback_desc = parser.parse_member(member.typ)
+        new = cls(resolved, typedef=member, fallback_desc=fallback_desc)
         if typevar_ctx:
             return new.substitute_typevars(typevar_ctx)
         return new
@@ -606,6 +626,10 @@ class DocumentedParameter:
 class DocumentedFunction(FunctionType, DocumentedType):
     typedef: FnMember = field(repr=False, compare=False, kw_only=True)
     typevar_ctx: dict[str, str | None] | None = None
+    # Descriptions of the aliases parameter/return types were resolved from,
+    # see ``TypeParser.parse_member``. Used if they are not described themselves.
+    param_descs: tuple[str | None, ...] = field(default=(), repr=False, compare=False)
+    ret_descs: tuple[str | None, ...] = field(default=(), repr=False, compare=False)
     _generics: tuple[tuple[str, str | None]] = field(
         init=False, repr=False, compare=False, default=None
     )
@@ -669,11 +693,11 @@ class DocumentedFunction(FunctionType, DocumentedType):
     def parameters(self) -> list[DocumentedParameter]:
         if not self._parameters:
             ret = []
-            for param in self.typedef.params:
+            for i, param in enumerate(self.typedef.params):
                 ret.append(
                     {
                         "name": param.name,
-                        "desc": param.desc,
+                        "desc": param.desc or dict(enumerate(self.param_descs)).get(i),
                         "orig_typ": param.typ,
                     }
                 )
@@ -691,11 +715,12 @@ class DocumentedFunction(FunctionType, DocumentedType):
             ret = []
             try:
                 if self.rets is not None:
-                    for param in self.typedef.returns:
+                    for i, param in enumerate(self.typedef.returns):
                         ret.append(
                             {
                                 "name": param.name,
-                                "desc": param.desc,
+                                "desc": param.desc
+                                or dict(enumerate(self.ret_descs)).get(i),
                                 "orig_typ": param.typ,
                             }
                         )
@@ -757,11 +782,18 @@ class DocumentedFunction(FunctionType, DocumentedType):
         can be used to render documentation where it matters.
         """
         # Unparseable types are rendered verbatim, see `TypeParser`.
-        params = tuple(
-            (param.name, param.typ and parser.parse(param.typ) or None)
+        parsed_params = [
+            parser.parse_member(param.typ) if param.typ else (None, None)
             for param in member.params
+        ]
+        parsed_rets = [
+            parser.parse_member(ret.typ) if ret.typ else (None, None)
+            for ret in member.returns
+        ]
+        params = tuple(
+            (param.name, typ) for param, (typ, _) in zip(member.params, parsed_params)
         )
-        rets = [ret.typ and parser.parse(ret.typ) or None for ret in member.returns]
+        rets = [typ for typ, _ in parsed_rets]
         if not rets:
             rets = None
         elif len(rets) == 1:
@@ -777,6 +809,8 @@ class DocumentedFunction(FunctionType, DocumentedType):
             parser=parser,
             typedef=member,
             typevar_ctx=typevar_ctx,
+            param_descs=tuple(desc for _, desc in parsed_params),
+            ret_descs=tuple(desc for _, desc in parsed_rets),
         )
         if typevar_ctx:
             return result.substitute_typevars(typevar_ctx)
@@ -1805,6 +1839,11 @@ def is_basic(typ) -> bool:
     return type(typ) is StructType and typ.name == "table"
 
 
+def is_simple(typ) -> bool:
+    """Literals and basic types, i.e. nothing that is worth looking up."""
+    return is_basic(typ) or (isinstance(typ, LiteralType) and not is_wrapped(typ))
+
+
 class TreeHydrator(Transformer):
     """
     Transform Lark parse tree into ResolvedType objects.
@@ -1817,11 +1856,14 @@ class TreeHydrator(Transformer):
       Since files are analyzed in random order, this differs between runs.
       We turn such unions back into a reference to the alias.
       If we cannot tell (reliably) which alias was meant, we always dump the
-      union instead. This is the case if several aliases are defined as the same
-      union or if a union only consists of basic types (``string|integer``),
-      which is likely to show up without involving the alias as well.
+      (complete) union instead. This is the case if several aliases are defined
+      as the same union or if a union only consists of basic types
+      (``string|integer``), which is likely to show up without involving the alias.
     * For the same reason, references to aliases of optional types are randomly
       dumped as ``MyAlias`` and ``MyAlias?``. We always drop the redundant ``?``.
+
+    This is about being reproducible. What is nice to read is decided
+    by ``inline_alias`` (once we reliably know what we are looking at).
     """
 
     # Set by `TypeParser`, which owns the instance
@@ -1836,8 +1878,13 @@ class TreeHydrator(Transformer):
         # Names of aliases whose definition is currently being parsed
         self.resolving: list[str] = []
         self._alias_defs: dict[str, ResolvedType] | None = None
+        # Aliases of unions (as dumped, without normalization)
         self._union_aliases: dict[str, UnionType] = {}
+        # Aliases of unions we cannot identify, optional references are always resolved
         self._ambiguous_aliases: set[str] = set()
+        # Aliases of unions of literals and basic types
+        self._simple_aliases: set[str] = set()
+        # Aliases of optional types
         self._optional_aliases: set[str] = set()
 
     # ------------------------------------------------------------------
@@ -1865,10 +1912,11 @@ class TreeHydrator(Transformer):
             if optional:
                 self._optional_aliases.add(name)
             elif isinstance(core, UnionType) and not core.omitted:
+                self._union_aliases[name] = core
+                if all(map(is_simple, core.elements)):
+                    self._simple_aliases.add(name)
                 if all(map(is_basic, core.elements)):
                     self._ambiguous_aliases.add(name)
-                else:
-                    self._union_aliases[name] = core
         names = list(self._union_aliases)
         for i, name in enumerate(names):
             for other in names[i + 1 :]:
@@ -1995,6 +2043,17 @@ class TreeHydrator(Transformer):
             return isinstance(dfn, StructType) and cand.name == dfn.name
         return type(cand) is type(dfn) and cand == dfn
 
+    def _resolve(self, alias: ResolvedType, names: set[str]) -> ResolvedType:
+        """Resolve (chains of) aliases in ``names``."""
+        while (
+            type(alias) is AliasType
+            and alias.name in names
+            # Can't resolve an alias while parsing its definition
+            and alias.name not in self.resolving
+        ):
+            alias = alias.typ
+        return alias
+
     def _optional(self, inner: ResolvedType) -> ResolvedType:
         if wrapper_of(inner) is OptionalType:
             return inner
@@ -2007,26 +2066,57 @@ class TreeHydrator(Transformer):
                 # (MyAlias)? -> MyAlias
                 return inner
             # (MyAlias)? -> (foo|bar)?
-            while (
-                type(inner) is AliasType
-                and inner.name in self._ambiguous_aliases
-                # Can't resolve an alias while parsing its definition
-                and inner.name not in self.resolving
-            ):
-                inner = inner.typ
+            inner = self._resolve(inner, self._ambiguous_aliases)
         elif not is_wrapped(inner) and isinstance(inner, UnionType):
-            matched = [
-                name
+            aliases = [
+                AliasType(name, typedef=self.aliases[name], parser=self.parser)
                 for name, union in self._union_aliases.items()
                 if self._matches(inner, union)
             ]
+            if all(alias.name in self._ambiguous_aliases for alias in aliases):
+                # (foo|bar...)? -> (foo|bar|baz)?
+                # The definition is complete and its members are in a reliable order.
+                # Several aliases only match if the union is ambiguous or abbreviated.
+                unions = {
+                    str(union): union
+                    for union in (
+                        self._resolve(alias, self._ambiguous_aliases)
+                        for alias in aliases
+                    )
+                }
+                if len(unions) == 1:
+                    (inner,) = unions.values()
             # An alias must not become a reference to itself
-            if len(matched) == 1 and matched[0] not in self.resolving[-1:]:
+            elif len(aliases) == 1 and aliases[0].name not in self.resolving[-1:]:
                 # (foo|bar)? -> (MyAlias)?
-                inner = AliasType(
-                    matched[0], typedef=self.aliases[matched[0]], parser=self.parser
-                )
+                (inner,) = aliases
         return OptionalType(inner, parser=self.parser)
+
+    def inline_alias(self, typ: ResolvedType) -> tuple[ResolvedType, str | None]:
+        """
+        If ``typ`` is nothing but an (optional) reference to an alias of a union
+        of literals and basic types, resolve it. Returns the description
+        of the alias as well.
+
+        The possible values are more useful than the name of such an alias,
+        unless it is part of a larger type, which would get hard to read.
+        """
+        if not self.normalize:
+            return typ, None
+        if self._alias_defs is None:
+            self._load_alias_defs()
+        optional = wrapper_of(typ) is OptionalType
+        resolved = typ.inner if optional else typ
+        desc = None
+        if not (type(resolved) is AliasType and resolved.name in self._simple_aliases):
+            return typ, None
+        # Aliases of such aliases count as well
+        while type(resolved) is AliasType and resolved.name in self._simple_aliases:
+            desc = desc or resolved.desc or None
+            resolved = resolved.typ
+        if optional:
+            return OptionalType(resolved, parser=self.parser), desc
+        return resolved, desc
 
     # ------------------------------------------------------------------
     # Tree callbacks
@@ -2475,6 +2565,18 @@ class TypeParser:
     @property
     def resolving(self) -> list[str]:
         return self.hydrator.resolving
+
+    def parse_member(self, text: str) -> tuple[ResolvedType, str | None]:
+        """
+        Parse the type of a field, parameter or return value. In contrast to
+        ``parse``, an (optional) reference to an alias of a union of literals and
+        basic types is resolved (``my.Level?`` -> ``("debug"|"info")?``). This is
+        not done for references that are part of a larger type (``my.Level[]``).
+
+        Returns the type and, if an alias was resolved, its description, which
+        can serve as the description of the field/parameter if it has none.
+        """
+        return self.hydrator.inline_alias(self.parse(text))
 
     def parse(self, text: str) -> ResolvedType:
         try:

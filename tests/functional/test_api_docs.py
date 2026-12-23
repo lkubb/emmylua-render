@@ -41,6 +41,12 @@ def render(files: Path, tmp_path: Path, monkeypatch, capsys):
     return _render
 
 
+LEVEL = '("trace"|"debug"|"info"|"warn"|"error"|"off")?'
+EVENT = '("attach"|"detach"|"save"|"load"|"delete"|"restore"...)?'
+SIDE = '("left"|"right")?'
+ID = "(string|integer)?"
+
+
 def anchors(out: str) -> set[str]:
     return set(re.findall(r'<a id="([^"]+)"></a>', out))
 
@@ -54,12 +60,23 @@ def test_render(render, api_dump, caplog):
         "demo.Api.setup()",
         "demo.Session:save()",
         "demo.Opts",
-        "demo.Level",
+        "demo.Tree",
         "demo.Hook",
     } < anchors(out)
-    # Resolved references to aliases are turned back into references
-    assert "* **level**? [`demo.Level`](<#demo.Level>)\\" in out
-    assert "* **event**? [`demo.Event`](<#demo.Event>)\\" in out
+    # References to aliases of literal unions are resolved (completely)...
+    assert '* **mode** `("fast"|"safe")`\\\n  How to trade speed for safety.' in out
+    assert (
+        '* **fallback_mode**? `("fast"|"safe")`\\\n  How to trade speed for safety.'
+    ) in out
+    # ...unless they are part of a larger type
+    assert "* **modes** [`demo.Mode`](<#demo.Mode>)`[]`\\" in out
+    assert f"* **level**? `{LEVEL[:-1]}`\\" in out
+    assert (
+        '* **event**? `("attach"|"detach"|"save"|"load"|"delete"|"restore"|"reset"'
+        '|"rename"|"list")`\\'
+    ) in out
+    # Others are turned back into references
+    assert "* **tree**? [`demo.Tree`](<#demo.Tree>)" in out
     assert "* **on_event**? [`demo.Hook`](<#demo.Hook>)\\" in out
     assert "* **limits**? `(boolean|integer)`\\" in out
 
@@ -104,10 +121,6 @@ def test_dump_order_does_not_matter(render, api_dump):
         assert render(raw) == expected
 
 
-LEVEL = '("trace"|"debug"|"info"|"warn"|"error"|"off")?'
-EVENT = '("attach"|"detach"|"save"|"load"|"delete"|"restore"...)?'
-SIDE = '("left"|"right")?'
-ID = "(string|integer)?"
 # All the ways EmmyLua randomly dumps the same optional reference to an alias in
 VARIANTS = {
     "level": ("demo.Level?", LEVEL),
@@ -115,6 +128,8 @@ VARIANTS = {
     "side": ("demo.Twin.One?", SIDE),
     "id": ("demo.Id?", ID, "(integer|string)?"),
     "on_event": ("demo.Hook", "demo.Hook?"),
+    "tree": ("demo.Tree?", "(string|demo.Tree[])?"),
+    "fallback_mode": ("demo.Mode?", '("fast"|"safe")?'),
 }
 
 
@@ -179,7 +194,7 @@ def test_render_vimdoc(render, api_dump, caplog):
     assert not caplog.records
     assert "*demo.Api.setup()*" in out
     assert "*demo.Kind*" in out
-    assert "|demo.Level|" in out
+    assert "|demo.Hook|" in out
     assert "_load" not in out
     tags = set(re.findall(r"\*(demo\.[^*\s]+)\*", out))
     links = set(re.findall(r"\|(demo\.[^|\s]+)\|", out))
