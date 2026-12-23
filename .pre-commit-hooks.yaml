@@ -27,5 +27,6 @@
   # -n/--project-name: Project name for vimdoc
   # --no-expand: Glob patterns for types not to expand (multiple)
   # --expand: Glob patterns for types to expand (multiple)
+  # --include-visibility: Also render non-public members: private, protected, package, internal, all (multiple)
   # -v/--verbose: Enable verbose output
   # -f/--format: Output format (md or vim)

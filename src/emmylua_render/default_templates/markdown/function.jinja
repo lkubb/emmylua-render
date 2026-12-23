@@ -11,7 +11,7 @@
 {%- section sig with anchor=anch literal=true collapse=true %}
 
 {%-   if fun.deprecated %}
-**DEPRECATED:** {{ fun.deprecated_reason | trim | indent(12) }}
+**DEPRECATED:** {{ (fun.deprecated_reason or "") | trim | indent(12) }}
 {%-   endif %}
 {%-   if fun.desc %}
 
@@ -31,10 +31,10 @@
 {%-     do tags.update({"generic": generics | join(", ")})   %}
 {%-   endif %}
 {%-   if fun.is_nodiscard %}
-{%-     do tags.update({"nodiscard": fun.nodicard_message or ""})   %}
+{%-     do tags.update({"nodiscard": fun.nodiscard_message or ""})   %}
 {%-   endif %}
 {%-   if fun.is_async %}
-{%-     do tags.append({"async": ""})   %}
+{%-     do tags.update({"async": ""})   %}
 {%-   endif %}
 {%-   do tags.update(fun.tags) %}
 {%-   if tags %}

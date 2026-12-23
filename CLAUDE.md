@@ -18,14 +18,14 @@ This project uses:
 - **Architecture**:
   - **CLI Entry Point** (`src/emmylua_render/cli.py`) handles argument parsing and coordinates the rendering pipeline
   - **Pydantic Data Models** (`src/emmylua_render/raw_models.py`) represent structured `emmylua_doc_cli` output
-  - **Type Parser** (`src/emmylua_render/type_parser.py`) implements a Lark EBNF parser to hydrate humanized type strings from emmylua_doc_cli into Python dataclasses on demand
+  - **Type Parser** (`src/emmylua_render/type_parser.py`) implements a Lark EBNF parser to hydrate humanized type strings from emmylua_doc_cli into Python dataclasses on demand. `TypeParser` is the entry point: it never fails on unknown type strings (returns `OpaqueType` + logs a warning) and normalizes types emmylua_doc_cli dumps nondeterministically (see `TreeHydrator`)
   - **Rendering System** (`src/emmylua_render/render.py`) implements custom Jinja filters and tags (`section`, `anchor`)
   - **Template Engine** (`src/emmylua_render/jinja.py`) handles Jinja environment setup
   - Custom `vimdoc` Pandoc writer handles conversion from Markdown snippets into Vimdoc format, exposed via `vimdoc` Jinja filter
 
 ### Data flow
 
-1. `emmylua_doc_cli` parses Lua project API, returns JSON, which Pydantic hydrates into raw models
+1. `emmylua_doc_cli` parses Lua project API, returns JSON, which Pydantic hydrates into raw models (sorted by name, non-public items dropped unless `--include-visibility` is passed)
 2. type parser receives raw models
 3. Jinja templates are rendered with access to type parser wrapper (`doc`) and custom vimdoc writer (`vimdoc`)
 4. Output to stdout or file
@@ -50,6 +50,11 @@ This project uses:
 ├── tests                         # Test code and data
 │   ├── conftest.py
 │   ├── files
+│   │   ├── api                   # Demo Lua project covering emmylua_doc_cli quirks
+│   │   │   ├── doc-<version>.json # Its dump by each supported emmylua_doc_cli version
+│   │   │   ├── dump.py           # Regenerates the dumps
+│   │   │   ├── lua
+│   │   │   └── template.jinja
 │   │   ├── doc.json              # Example emmylua_doc_cli output
 │   │   └── template
 │   │       ├── section.jinja     # Template for smokescreen testing of emmylua-render
@@ -57,6 +62,12 @@ This project uses:
 │   ├── functional                # Tests that verify overall functionality
 │   └── unit                      # Tests that verify isolated components
 ```
+
+## emmylua_doc_cli quirks
+
+- Type strings come from EmmyLua's hover humanizer (upstream: `crates/emmylua_code_analysis/src/db_index/type/humanize_type.rs`). Check it before changing the grammar, the format differs between releases.
+- Output is not deterministic between runs (list order, alias resolution). Anything new that depends on dump order or on Python `set` iteration order needs a test in `tests/functional/test_api_docs.py`.
+- When supporting a new emmylua_doc_cli release, add its dump of `tests/files/api` via `dump.py` and list the version in `tests/conftest.py`.
 
 ## Common commands
 

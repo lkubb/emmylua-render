@@ -11,6 +11,7 @@ import re
 import subprocess
 import textwrap
 from collections.abc import Callable
+from functools import cache
 from pathlib import Path
 from typing import Any, Literal
 
@@ -92,13 +93,11 @@ def extract_lines(
     excludes = [re.compile(p) for p in (exclude or [])]
     filtered = []
     for line in extracted:
-        if includes:
-            if not any(pat.match(line) for pat in includes):
-                continue
+        if includes and not any(pat.match(line) for pat in includes):
+            continue
 
-        if excludes:
-            if any(pat.match(line) for pat in excludes):
-                continue
+        if excludes and any(pat.match(line) for pat in excludes):
+            continue
 
         filtered.append(line)
 
@@ -121,7 +120,7 @@ class JinjaRenderer:
         trim_blocks: bool = False,
         lstrip_blocks: bool = False,
         *,
-        fmt: Literal["markdown"] | Literal["vimdoc"],
+        fmt: Literal["markdown", "vimdoc"],
         project_name: str = "",
         expand: list[str] | None = None,
         no_expand: list[str] | None = None,
@@ -198,7 +197,7 @@ class JinjaRenderer:
             Rendered template as string
         """
         template = self.env.get_template(name)
-        return self._render(template, context)
+        return self._render(template, context or {})
 
     def render_str(
         self, template_str: str, context: dict[str, Any] | None = None
@@ -214,7 +213,7 @@ class JinjaRenderer:
             Rendered template as string
         """
         template = self.env.from_string(template_str)
-        return self._render(template, context)
+        return self._render(template, context or {})
 
     def _render(self, template: Template, context: dict):
         context = self._get_context(context)
@@ -250,7 +249,7 @@ class JinjaRenderer:
         """
         self.env.globals[name] = value
 
-    def add_test(self, name: str, func: Callable[[Any], bool]):
+    def add_test(self, name: str, func: Callable[..., bool]):
         """
         Add a custom test to the Jinja environment.
 
@@ -276,23 +275,32 @@ def markdown_to_vimdoc(text: str, indent: int | None = None) -> str:
     if not text or not text.strip():
         return text
 
+    result = _pandoc_vimdoc(text, 78 - indent if indent else None)
+    if indent:
+        return textwrap.indent(result, " " * indent)
+    return result
+
+
+@cache
+def _pandoc_vimdoc(text: str, columns: int | None) -> str:
+    """
+    Spawning Pandoc is by far the most expensive part of rendering.
+    Inherited members and the type reference cause many repeated conversions.
+    """
     writer = package_root("pandoc", "vimdoc_writer.lua")
     cmd = ["pandoc", "-f", "markdown", "-t", str(writer)]
-    if indent:
-        cmd.append(f"--columns={78 - indent}")
+    if columns:
+        cmd.append(f"--columns={columns}")
 
     # Run pandoc to convert markdown to vimdoc (help text format).
     # Don't catch errors, otherwise we render invalid docs.
-    result = subprocess.run(
+    return subprocess.run(
         cmd,
         input=text,
         text=True,
         capture_output=True,
         check=True,
     ).stdout
-    if indent:
-        return textwrap.indent(result, " " * indent)
-    return result
 
 
 def render_template(

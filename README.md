@@ -9,6 +9,9 @@ WIP! Render custom documentation for Neovim Lua plugins which are typed with [Em
 - Inbuilt default templates for classes/enums/aliases/functions
 - Automatically expands fields in function parameters, including fields of intersections (`A & B`).
 - Docstring descriptions are loaded as markdown and converted to vimdoc automatically.
+- Only documents your public API: fields, functions and types that are annotated as
+  `---@private`, `---@protected`, `---@package` or `---@internal` are left out by default.
+- Reproducible output, suitable for checking in CI whether the docs are up to date.
 
 ## Quickstart
 
@@ -19,6 +22,40 @@ cd ~/code/my-plugin
 $ uvx emmylua-render --format vim templates/doc.jinja
 $ uvx emmylua-render --format md templates/doc.jinja
 ```
+
+## EmmyLua compatibility
+
+Tested with `emmylua_doc_cli` 0.17.0 and 0.25.1.
+
+`emmylua_doc_cli` describes types as strings intended for humans, the format of which changes
+between releases. Type descriptions emmylua-render does not understand are rendered verbatim
+and reported as a warning on stderr. Please report them.
+
+### Reproducible output
+
+`emmylua_doc_cli` does not dump the same project the same way twice.
+emmylua-render accounts for the following:
+
+- Modules and types are dumped in random order. They are sorted by name.
+- An optional reference to an alias of a union (`---@field level? my.Level`) is randomly
+  dumped as `my.Level?` or resolved to `("debug"|"info")?`. Such unions are turned back into
+  a reference to the alias. This is not possible if several aliases are defined as the
+  same union and not done for unions that consist of basic types only (`string|integer`),
+  in which case the reference is always resolved instead.
+- An optional reference to an alias that is optional by itself is randomly dumped as
+  `my.Alias` or `my.Alias?`. The redundant `?` is always dropped (the alias is still
+  treated as optional).
+- The order of unions of basic types depends on the release. They are always rendered
+  in the fixed order newer releases use (`(integer|boolean)` becomes `(boolean|integer)`).
+
+### Generic classes
+
+Since EmmyLua 0.23, referencing a generic class without its type arguments
+(`---@param session my.Session` for `---@class my.Session<T>`) is an error. The reference is
+dumped as `any`, which also means that the class is not included in the type reference
+if this was the only reference to it. Note that `emmylua_check` does not report this
+(`missing-type-argument`) in `---@meta` files. Specify the type arguments
+(`my.Session<my.Target>`) to fix this.
 
 ## Pre-commit Hook
 
@@ -54,8 +91,6 @@ The hook automatically runs with `--pre-commit` flag, which:
 - Writes/updates the documentation file
 - Exits with status 1 if the file was created or changed, requiring you to stage the changes
 
-**Note**: Sometimes, EmmyLuaLS does not deterministically resolve aliases, resulting in cyclic changes.
-
 ### Available Arguments
 
 All CLI parameters are supported via the `args` section:
@@ -69,6 +104,7 @@ All CLI parameters are supported via the `args` section:
 - `-e/--env`: Environment variables (can be specified multiple times, separate key/value with `=`)
 - `--no-expand`: Glob patterns for types not to expand (can be specified multiple times)
 - `--expand`: Glob patterns for types to expand (can be specified multiple times). If unspecified, expands all.
+- `--include-visibility`: Also render fields/functions/types with this visibility (`private`, `protected`, `package`, `internal` or `all`, can be specified multiple times). Only public ones are rendered by default.
 - `-v/--verbose`: Enable verbose output
 - `--pre-commit`: Enable pre-commit mode
 

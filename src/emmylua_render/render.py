@@ -41,7 +41,7 @@ def resolve_anchor(
         return ""
     if not prefix or literal:
         return anchor
-    return "-".join((prefix, anchor))
+    return f"{prefix}-{anchor}"
 
 
 class Doc:
@@ -59,25 +59,32 @@ class Doc:
         return self.parser.parse(typ)
 
     def filter(self, glob="*", *, kind=None):
+        """
+        Iterate over all modules/types whose name matches ``glob``, sorted by name.
+        """
         glob = glob or "*"
         match_typ = None
         if kind == "mod":
-            cands = map(
-                lambda x: self.docs.modules[x].typ,
-                filter(lambda x: fnmatchcase(x, glob), self.docs.modules),
-            )
-        elif kind == "class":
-            cands = filter(lambda x: fnmatchcase(x, glob), self.docs.classes)
-        elif kind == "alias":
-            cands = filter(lambda x: fnmatchcase(x, glob), self.docs.aliases)
-        elif kind == "enum":
-            cands = filter(lambda x: fnmatchcase(x, glob), self.docs.enums)
+            cands = [
+                self.docs.modules[name].typ
+                for name in sorted(self.docs.modules)
+                # Modules that don't return a class (but a plain table) have no type
+                if fnmatchcase(name, glob) and self.docs.modules[name].typ
+            ]
         else:
-            cands = filter(lambda x: fnmatchcase(x, glob), self.docs.types)
-            if kind:
-                # TODO: Pretty sure there are no other kinds to match here,
-                #       we'd need to e.g. match on the parsed `typ` of aliases.
-                match_typ = getattr(TypeKind, kind.upper())
+            if kind == "class":
+                names = self.docs.classes
+            elif kind == "alias":
+                names = self.docs.aliases
+            elif kind == "enum":
+                names = self.docs.enums
+            else:
+                names = self.docs.types
+                if kind:
+                    # TODO: Pretty sure there are no other kinds to match here,
+                    #       we'd need to e.g. match on the parsed `typ` of aliases.
+                    match_typ = getattr(TypeKind, kind.upper())
+            cands = [name for name in sorted(names) if fnmatchcase(name, glob)]
         for cand in cands:
             obj = self.parser.parse(cand)
             if match_typ and obj.kind != match_typ:
@@ -150,25 +157,31 @@ class DocExtension(Extension):
         link = self.environment.filters["link"]
         refs = typ.refs()
         toc["referenced_types"] = toc["referenced_types"].union(refs)
-        # We could shortcut this logic for simple Class/Alias/Enum types
-        # by doing the following, but that could be premature optimization:
-        # if isinstance(typ, DocumentedType) and not isinstance(
-        #     typ, GenericStructInstanceType
-        # ):
-        #     # Shortcut for simple Class/Alias/Enum types
-        #     # but: my.custom.class<my.custom.alias> needs the hacky link rendering
-        #     return link(res, literal=True)
-        res = wrap(str(typ), "`")
-        for ref in refs:
-            # Don't render links to undocumented structs
-            if isinstance(ref, DocumentedType):
-                s = str(ref)
-                # Hacky solution: Replace struct names.
-                # To do that, we need to ensure literal strings are terminated before
-                # and resumed after the link. If it's the fist/last word, we would render
-                # a double backtick, which we need to remove (otherwise it might be rendered verbatim)
-                res = res.replace(s, wrap(link(s, literal=True), "`")).replace("``", "")
-        return res
+        text = str(typ)
+        # Don't render links to undocumented structs
+        names = {str(ref) for ref in refs if isinstance(ref, DocumentedType)}
+        if not names:
+            return wrap(text, "`")
+        # Replace struct names with links. Literal text needs to be terminated
+        # before and resumed after each link. Names need to be matched as a whole
+        # (`my.Class` is part of `my.Class.Opts`) and never inside string literals.
+        pattern = re.compile(
+            r'"(?:\\.|[^"\\])*"|(?<![\w.])(?:{})(?![\w]|\.\w)'.format(
+                "|".join(map(re.escape, sorted(names, key=len, reverse=True)))
+            )
+        )
+        res = []
+        pos = 0
+        for match in pattern.finditer(text):
+            if match[0] not in names:
+                continue
+            if match.start() > pos:
+                res.append(wrap(text[pos : match.start()], "`"))
+            res.append(link(match[0], literal=True))
+            pos = match.end()
+        if pos < len(text):
+            res.append(wrap(text[pos:], "`"))
+        return "".join(res)
 
     def _finalizer(self, data):
         """
@@ -197,20 +210,41 @@ class DocExtension(Extension):
         raise ValueError(f"Unknown class, cannot render: {type(data)}")
 
     def _render_typeref(self):
-        # Ensure indirectly referenced types (those that are only referenced by types
-        # in the typeref) are included there as well
-        visited = set()
+        """
+        Render all types that were linked to, but not rendered explicitly.
+
+        Rendering a type can link to further types (which need to be included
+        as well), but we only know which ones after it has been rendered.
+        Hence, render new types (discarding the result) until no further ones
+        show up before rendering the final reference.
+        """
         toc = self.environment.toc
-        for typ in list(toc["referenced_types"]):
-            toc["referenced_types"] = toc["referenced_types"].union(
-                typ.member_refs(visited)
-            )
-        refs = {
-            typ
-            for typ in toc["referenced_types"].difference(toc["rendered_types"])
-            if isinstance(typ, DocumentedType)
-        }
-        return self.environment.get_template("typeref.jinja").render(refs=refs)
+        explicit = {typ.name for typ in toc["rendered_types"]}
+        refs: dict[str, DocumentedType] = {}
+        while True:
+            pending = {
+                typ.name: typ
+                for typ in toc["referenced_types"]
+                if isinstance(typ, DocumentedType)
+                and typ.name not in explicit
+                and typ.name not in refs
+            }
+            if not pending:
+                break
+            refs.update(pending)
+            # Rendering has side effects on the ToC, don't keep them
+            state = (toc["cur"], toc["glossary"], toc["rendered_types"])
+            toc["cur"] = False if state[0] is False else {}
+            toc["glossary"] = dict(state[1])
+            toc["rendered_types"] = set(state[2])
+            try:
+                for name in sorted(pending):
+                    self._finalizer(pending[name])
+            finally:
+                toc["cur"], toc["glossary"], toc["rendered_types"] = state
+        return self.environment.get_template("typeref.jinja").render(
+            refs=[refs[name] for name in sorted(refs)]
+        )
 
     def _render_fun(self, fun: DocumentedFunction):
         return self.environment.get_template("function.jinja").render(fun=fun)

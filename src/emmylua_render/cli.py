@@ -12,12 +12,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lark import Lark
 from lark import logger as lark_logger
 
-from emmylua_render.raw_models import Index
+from emmylua_render.raw_models import VISIBILITIES, Index
 from emmylua_render.render import Doc
-from emmylua_render.type_parser import TYPE_GRAMMAR, TreeHydrator
+from emmylua_render.type_parser import TypeParser
 
 from .jinja import render_template
 
@@ -31,10 +30,12 @@ def get_vimruntime() -> str:
     ).stdout
 
 
-def get_doc_data(project_root: Path, env_override: dict[str, str]) -> str:
+def get_doc_data(
+    project_root: Path, env_override: dict[str, str], doc_cli: Path | str
+) -> bytes:
     base_env = os.environ.copy()
     env = base_env | {"VIMRUNTIME": get_vimruntime()} | env_override
-    rel_pp = project_root.relative_to(Path(".").resolve())
+    rel_pp = project_root.relative_to(Path.cwd())
     # Limit doc output for performance and to avoid rendering unrelated types
     includes = ",".join(
         str(pdir.relative_to(rel_pp) / "**" / "*.lua")
@@ -42,7 +43,7 @@ def get_doc_data(project_root: Path, env_override: dict[str, str]) -> str:
         if pdir.is_dir()
     )
     cmd = [
-        "emmylua_doc_cli",
+        str(doc_cli),
         "-c",
         ".emmyrc.json",
         "-f",
@@ -180,6 +181,17 @@ Examples:
     )
 
     parser.add_argument(
+        "--include-visibility",
+        action="append",
+        type=str,
+        choices=(*VISIBILITIES, "all"),
+        default=[],
+        help="Only public fields, functions and types are rendered by default. "
+        "Also include those with this visibility (e.g. `---@private`), "
+        "or `all`. Can be specified multiple times.",
+    )
+
+    parser.add_argument(
         "-v",
         "--verbose",
         action="store_true",
@@ -239,16 +251,26 @@ def validate_args(args: argparse.Namespace) -> tuple[bool, str]:
     if not args.project_root.is_dir():
         return False, f"Project root is not a directory: {args.project_root}"
 
-    if args.emmylua_doc_cli_path is None:
-        bin_path = shutil.which("emmylua_doc_cli")
-        if bin_path:
-            args.emmylua_doc_cli_path = Path(bin_path)
+    # emmylua_doc_cli is not needed when replaying its output
+    if not args.input:
+        if args.emmylua_doc_cli_path is None:
+            bin_path = shutil.which("emmylua_doc_cli")
+            if bin_path:
+                args.emmylua_doc_cli_path = Path(bin_path)
 
-    if args.emmylua_doc_cli_path is None or not args.emmylua_doc_cli_path.exists():
-        return False, f"emmylua_doc_cli binary not found: {args.emmylua_doc_cli_path}"
+        if args.emmylua_doc_cli_path is None or not args.emmylua_doc_cli_path.exists():
+            return (
+                False,
+                f"emmylua_doc_cli binary not found: {args.emmylua_doc_cli_path}",
+            )
 
-    if not args.emmylua_doc_cli_path.is_file():
-        return False, f"emmylua_doc_cli path is not a file: {args.emmylua_doc_cli_path}"
+        if not args.emmylua_doc_cli_path.is_file():
+            return (
+                False,
+                f"emmylua_doc_cli path is not a file: {args.emmylua_doc_cli_path}",
+            )
+        # Relative paths would be looked up in $PATH
+        args.emmylua_doc_cli_path = args.emmylua_doc_cli_path.resolve()
 
     if args.project_name is None:
         try:
@@ -317,18 +339,22 @@ def main() -> int:
         return 1
     env_vars = process_env_vars(args.env)
 
+    # Warnings (e.g. about types we could not parse) must not end up in the output
+    logging.basicConfig(
+        stream=sys.stderr, level=logging.WARNING, format="%(levelname)s: %(message)s"
+    )
     if args.verbose:
         lark_logger.setLevel(logging.DEBUG)
 
     if args.input:
-        emmy_json = args.input.read_text()
+        emmy_json: bytes = args.input.read_bytes()
     else:
-        emmy_json = get_doc_data(args.project_root, env_vars)
+        emmy_json = get_doc_data(args.project_root, env_vars, args.emmylua_doc_cli_path)
 
     docs = Index.model_validate_json(emmy_json)
-    transformer = TreeHydrator(docs)
-    parser = Lark(TYPE_GRAMMAR, parser="lalr", debug=True, transformer=transformer)
-    transformer.parser = parser  # cringe: ignore o:]
+    if "all" not in args.include_visibility:
+        docs.restrict_visibility(args.include_visibility)
+    parser = TypeParser(docs, debug=args.verbose)
     doc = Doc(docs, parser)
     fmt = "markdown" if args.format == "md" else "vimdoc"
 

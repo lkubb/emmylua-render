@@ -2,10 +2,23 @@
 Pydantic models for emmylua_doc_cli JSON output.
 """
 
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+# Everything EmmyLua knows besides `public`, which is dumped as `null`.
+VISIBILITIES = ("protected", "private", "internal", "package")
+
+
+def _sorted_by_name(raw: list[dict]) -> list[dict]:
+    """
+    emmylua_doc_cli dumps modules/types/globals in random order.
+    Sort them, otherwise anything iterating over them (and the definition
+    that is picked for duplicate names) would differ between runs.
+    """
+    return sorted(raw, key=lambda it: (it["name"], str(it.get("loc") or "")))
 
 
 class TagNameContent(BaseModel):
@@ -119,7 +132,7 @@ class Class(Property):
     loc: list[Loc] = Field(default_factory=list)
     bases: list[str] = Field(default_factory=list)
     generics: list[LuaTypeVar] = Field(default_factory=list)
-    members: dict[str, Member] = Field(default_factory=list)
+    members: dict[str, Member] = Field(default_factory=dict)
 
     @field_validator("members", mode="before")
     @classmethod
@@ -128,6 +141,8 @@ class Class(Property):
         emmylua_doc_cli returns a list of modules/types/globals. Transform it into a dict
         to allow named indexing.
         """
+        if isinstance(raw, dict):
+            return raw
         return {it["name"]: it for it in raw}
 
 
@@ -160,9 +175,9 @@ LuaType = Class | LuaEnum | Alias
 class Index(BaseModel):
     """Root index structure."""
 
-    modules: dict[str, LuaModule] = Field(default_factory=list)
-    types: dict[str, LuaType] = Field(default_factory=list)
-    globals: dict[str, LuaGlobal] = Field(default_factory=list)
+    modules: dict[str, LuaModule] = Field(default_factory=dict)
+    types: dict[str, LuaType] = Field(default_factory=dict)
+    globals: dict[str, LuaGlobal] = Field(default_factory=dict)
     config: dict[str, Any] = Field(default_factory=dict)
 
     # Calculated properties. Cached for efficiency.
@@ -182,7 +197,31 @@ class Index(BaseModel):
         emmylua_doc_cli returns a list of modules/types/globals. Transform it into a dict
         to allow named indexing.
         """
-        return {it["name"]: it for it in raw}
+        if isinstance(raw, dict):
+            return raw
+        return {it["name"]: it for it in _sorted_by_name(raw)}
+
+    def restrict_visibility(self, include: Collection[str] = ()) -> None:
+        """
+        Drop everything that is not public (members, types, globals, modules),
+        unless its visibility is listed in ``include``.
+        """
+
+        def visible(item: Property) -> bool:
+            return item.visibility is None or item.visibility in include
+
+        def prune(members):
+            if isinstance(members, dict):
+                return {k: v for k, v in members.items() if visible(v)}
+            return [v for v in members if visible(v)]
+
+        for name in ("modules", "types", "globals"):
+            items = {k: v for k, v in getattr(self, name).items() if visible(v)}
+            for item in items.values():
+                if hasattr(item, "members"):
+                    item.members = prune(item.members)
+            setattr(self, name, items)
+        self._classes = self._aliases = self._enums = None
 
     @property
     def classes(self):

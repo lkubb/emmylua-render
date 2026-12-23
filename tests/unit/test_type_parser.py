@@ -7,7 +7,6 @@ from lark import logger as lark_logger
 
 from emmylua_render.raw_models import Index
 from emmylua_render.type_parser import (
-    TYPE_GRAMMAR,
     AliasType,
     AnyType,
     ArrayType,
@@ -29,8 +28,8 @@ from emmylua_render.type_parser import (
     StringType,
     StructType,
     TableType,
-    TreeHydrator,
     TupleType,
+    TypeParser,
     UnionType,
     UnknownType,
     VariadicType,
@@ -39,12 +38,13 @@ from emmylua_render.type_parser import (
 
 @pytest.fixture
 def parser(files: Path) -> Lark:
+    """
+    The bare grammar, which fails on types it does not understand
+    (instead of returning them verbatim like ``TypeParser.parse`` does).
+    """
     lark_logger.setLevel(logging.DEBUG)
     docs = Index.model_validate_json((files / "doc.json").read_text())
-    transformer = TreeHydrator(docs)
-    parser = Lark(TYPE_GRAMMAR, parser="lalr", debug=True, transformer=transformer)
-    transformer.parser = parser
-    return parser
+    return TypeParser(docs, debug=True).lark
 
 
 @pytest.mark.parametrize(

@@ -1,0 +1,1156 @@
+{
+  "modules": [
+    {
+      "name": "demo",
+      "description": null,
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "file": "lua/demo/init.lua",
+      "typ": "demo.Api",
+      "members": [],
+      "namespace": "demo",
+      "using": []
+    }
+  ],
+  "types": [
+    {
+      "type": "alias",
+      "name": "demo.AnyOpts",
+      "description": "A plain reference to a class.",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 19
+        }
+      ],
+      "typ": "demo.Opts {\n    level = (\"trace\"|\"debug\"|\"info\"|\"warn\"|\"error\"|\"off\")?,\n    event = (\"attach\"|\"detach\"|\"save\"|\"load\"|\"delete\"|\"restore\"...)?,\n    side = (\"left\"|\"right\")?,\n    on_event = demo.Hook,\n    id = (string|integer)?,\n    limits = (boolean|integer)?,\n    inner = demo.Inner,\n    flags = { [1]: integer, async: boolean, string: string },\n    wrapped = demo.WrappedInt?,\n    transform = demo.TransformStr?,\n    partial = demo.Partial<demo.Inner>?,\n    tree = (string|demo.Tree[])?,\n    secret = string,\n    guarded = string,\n    internal = string,\n}",
+      "generics": [],
+      "members": []
+    },
+    {
+      "type": "class",
+      "name": "demo.Api",
+      "description": "Demo plugin API.",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/init.lua",
+          "line": 4
+        }
+      ],
+      "bases": [],
+      "generics": [],
+      "members": [
+        {
+          "type": "fn",
+          "name": "setup",
+          "description": "Configure the plugin.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/init.lua",
+            "line": 28
+          },
+          "generics": [],
+          "params": [
+            {
+              "name": "opts",
+              "typ": "demo.Opts?",
+              "desc": "Custom options."
+            }
+          ],
+          "returns": [],
+          "overloads": [],
+          "is_async": false,
+          "is_meth": false,
+          "is_nodiscard": false,
+          "nodiscard_message": null
+        },
+        {
+          "type": "fn",
+          "name": "get",
+          "description": "Get a session.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/init.lua",
+            "line": 36
+          },
+          "generics": [
+            {
+              "name": "T",
+              "base": "demo.Session"
+            }
+          ],
+          "params": [
+            {
+              "name": "name",
+              "typ": "string",
+              "desc": "Name of the session."
+            },
+            {
+              "name": "kind",
+              "typ": "T?",
+              "desc": "Kind of the session."
+            },
+            {
+              "name": "...",
+              "typ": "demo.Id",
+              "desc": "More sessions."
+            }
+          ],
+          "returns": [
+            {
+              "name": "session",
+              "typ": "T?",
+              "desc": "The session, if any."
+            }
+          ],
+          "overloads": [],
+          "is_async": false,
+          "is_meth": false,
+          "is_nodiscard": false,
+          "nodiscard_message": null
+        },
+        {
+          "type": "fn",
+          "name": "inferred",
+          "description": "Returns something EmmyLua needs to infer.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/init.lua",
+            "line": 39
+          },
+          "generics": [],
+          "params": [
+            {
+              "name": "a",
+              "typ": null,
+              "desc": null
+            },
+            {
+              "name": "b",
+              "typ": null,
+              "desc": null
+            }
+          ],
+          "returns": [
+            {
+              "name": null,
+              "typ": "{ count = 1, name = \"two\", nested = table, cb = fun(x) -> any, ... }",
+              "desc": null
+            }
+          ],
+          "overloads": [],
+          "is_async": false,
+          "is_meth": false,
+          "is_nodiscard": false,
+          "nodiscard_message": null
+        },
+        {
+          "type": "fn",
+          "name": "_load",
+          "description": "Not part of the public API.",
+          "visibility": "private",
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/init.lua",
+            "line": 45
+          },
+          "generics": [],
+          "params": [],
+          "returns": [],
+          "overloads": [],
+          "is_async": false,
+          "is_meth": false,
+          "is_nodiscard": false,
+          "nodiscard_message": null
+        },
+        {
+          "type": "fn",
+          "name": "_pkg",
+          "description": null,
+          "visibility": "package",
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/init.lua",
+            "line": 48
+          },
+          "generics": [],
+          "params": [],
+          "returns": [],
+          "overloads": [],
+          "is_async": false,
+          "is_meth": false,
+          "is_nodiscard": false,
+          "nodiscard_message": null
+        }
+      ]
+    },
+    {
+      "type": "class",
+      "name": "demo.Box",
+      "description": "A generic container.",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 66
+        }
+      ],
+      "bases": [],
+      "generics": [
+        {
+          "name": "T",
+          "base": null
+        }
+      ],
+      "members": [
+        {
+          "type": "field",
+          "name": "content",
+          "description": "What's in the box.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 67
+          },
+          "typ": "T",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "label",
+          "description": null,
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 68
+          },
+          "typ": "string?",
+          "literal": null
+        }
+      ]
+    },
+    {
+      "type": "alias",
+      "name": "demo.Event",
+      "description": "More members than EmmyLua shows when it resolves the alias.",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 8
+        }
+      ],
+      "typ": "(\"attach\"|\"detach\"|\"save\"|\"load\"|\"delete\"|\"restore\"|\"reset\"|\"rename\"|\"list\")",
+      "generics": [],
+      "members": []
+    },
+    {
+      "type": "alias",
+      "name": "demo.Hook",
+      "description": "Called when something happens. Optional by itself.",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 16
+        }
+      ],
+      "typ": "(fun(event: demo.Event, session: demo.Session) -> boolean?)?",
+      "generics": [],
+      "members": []
+    },
+    {
+      "type": "alias",
+      "name": "demo.Id",
+      "description": "",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 26
+        }
+      ],
+      "typ": "(string|integer)",
+      "generics": [],
+      "members": []
+    },
+    {
+      "type": "class",
+      "name": "demo.Inner",
+      "description": "Only referenced by `Opts`.",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 48
+        }
+      ],
+      "bases": [],
+      "generics": [],
+      "members": [
+        {
+          "type": "field",
+          "name": "leaves",
+          "description": "All the leaves.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 49
+          },
+          "typ": "demo.Leaf[]",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "cb",
+          "description": null,
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 50
+          },
+          "typ": "fun(leaf: demo.Leaf, ...: string) -> (integer,string)",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "acb",
+          "description": null,
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 51
+          },
+          "typ": "(async fun(leaf: demo.Leaf?))?",
+          "literal": null
+        }
+      ]
+    },
+    {
+      "type": "enum",
+      "name": "demo.Kind",
+      "description": "Only referenced by `Leaf`.",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 59
+        }
+      ],
+      "typ": "(\"brown\"|\"green\")",
+      "generics": [],
+      "members": [
+        {
+          "type": "field",
+          "name": "green",
+          "description": null,
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 61
+          },
+          "typ": "string",
+          "literal": "\"green\""
+        },
+        {
+          "type": "field",
+          "name": "brown",
+          "description": null,
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 62
+          },
+          "typ": "string",
+          "literal": "\"brown\""
+        }
+      ]
+    },
+    {
+      "type": "class",
+      "name": "demo.Leaf",
+      "description": "Only referenced by `Inner`.",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 54
+        }
+      ],
+      "bases": [],
+      "generics": [],
+      "members": [
+        {
+          "type": "field",
+          "name": "name",
+          "description": null,
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 55
+          },
+          "typ": "string",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "kind",
+          "description": null,
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 56
+          },
+          "typ": "demo.Kind",
+          "literal": null
+        }
+      ]
+    },
+    {
+      "type": "alias",
+      "name": "demo.Level",
+      "description": "How chatty the plugin is.",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 5
+        }
+      ],
+      "typ": "(\"trace\"|\"debug\"|\"info\"|\"warn\"|\"error\"|\"off\")",
+      "generics": [],
+      "members": []
+    },
+    {
+      "type": "class",
+      "name": "demo.Opts",
+      "description": "Options for everything.",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 30
+        }
+      ],
+      "bases": [],
+      "generics": [],
+      "members": [
+        {
+          "type": "field",
+          "name": "level",
+          "description": "Minimum level to log at.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 31
+          },
+          "typ": "(\"trace\"|\"debug\"|\"info\"|\"warn\"|\"error\"|\"off\")?",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "event",
+          "description": "Event to listen for.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 32
+          },
+          "typ": "(\"attach\"|\"detach\"|\"save\"|\"load\"|\"delete\"|\"restore\"...)?",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "side",
+          "description": "Which side to pick.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 33
+          },
+          "typ": "(\"left\"|\"right\")?",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "on_event",
+          "description": "Called on events.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 34
+          },
+          "typ": "demo.Hook",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "id",
+          "description": "Either works.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 35
+          },
+          "typ": "(string|integer)?",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "limits",
+          "description": "Limits, if any.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 36
+          },
+          "typ": "(boolean|integer)?",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "inner",
+          "description": "Nested options.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 37
+          },
+          "typ": "demo.Inner",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "flags",
+          "description": "Keywords are fine as names.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 38
+          },
+          "typ": "{ [1]: integer, async: boolean, string: string }",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "wrapped",
+          "description": null,
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 39
+          },
+          "typ": "demo.WrappedInt?",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "transform",
+          "description": null,
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 40
+          },
+          "typ": "demo.TransformStr?",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "partial",
+          "description": null,
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 41
+          },
+          "typ": "demo.Partial<demo.Inner>?",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "tree",
+          "description": null,
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 42
+          },
+          "typ": "(string|demo.Tree[])?",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "secret",
+          "description": "Not for you.",
+          "visibility": "private",
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 43
+          },
+          "typ": "string",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "guarded",
+          "description": "Not for you either.",
+          "visibility": "protected",
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 44
+          },
+          "typ": "string",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "internal",
+          "description": "Nor this.",
+          "visibility": "package",
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 45
+          },
+          "typ": "string",
+          "literal": null
+        }
+      ]
+    },
+    {
+      "type": "alias",
+      "name": "demo.Partial",
+      "description": "",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 25
+        }
+      ],
+      "typ": "{ [K in keyof T]?: T[K]; }",
+      "generics": [
+        {
+          "name": "T",
+          "base": null
+        }
+      ],
+      "members": []
+    },
+    {
+      "type": "class",
+      "name": "demo.Session",
+      "description": "",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 71
+        },
+        {
+          "file": "lua/demo/init.lua",
+          "line": 7
+        }
+      ],
+      "bases": [],
+      "generics": [],
+      "members": [
+        {
+          "type": "field",
+          "name": "name",
+          "description": "Name of the session.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 72
+          },
+          "typ": "string",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "box",
+          "description": "A box with a leaf in it.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 73
+          },
+          "typ": "demo.Box<demo.Leaf>",
+          "literal": null
+        },
+        {
+          "type": "field",
+          "name": "_hooks",
+          "description": null,
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/_meta.lua",
+            "line": 74
+          },
+          "typ": "demo.Hook[]",
+          "literal": null
+        },
+        {
+          "type": "fn",
+          "name": "save",
+          "description": "Save the session.",
+          "visibility": null,
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/init.lua",
+            "line": 15
+          },
+          "generics": [],
+          "params": [
+            {
+              "name": "opts",
+              "typ": "demo.Opts?",
+              "desc": "Influence how it's saved."
+            }
+          ],
+          "returns": [
+            {
+              "name": "success",
+              "typ": "boolean",
+              "desc": "Whether it worked."
+            },
+            {
+              "name": "err",
+              "typ": "string?",
+              "desc": "Why it did not."
+            }
+          ],
+          "overloads": [],
+          "is_async": true,
+          "is_meth": true,
+          "is_nodiscard": false,
+          "nodiscard_message": null
+        },
+        {
+          "type": "fn",
+          "name": "leaves",
+          "description": "Use `save` instead.",
+          "visibility": null,
+          "deprecated": true,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/init.lua",
+            "line": 21
+          },
+          "generics": [],
+          "params": [],
+          "returns": [
+            {
+              "name": null,
+              "typ": "demo.Leaf[]",
+              "desc": null
+            }
+          ],
+          "overloads": [],
+          "is_async": false,
+          "is_meth": true,
+          "is_nodiscard": true,
+          "nodiscard_message": null
+        },
+        {
+          "type": "fn",
+          "name": "_reset",
+          "description": null,
+          "visibility": "private",
+          "deprecated": false,
+          "deprecation_reason": null,
+          "tag_content": null,
+          "loc": {
+            "file": "lua/demo/init.lua",
+            "line": 24
+          },
+          "generics": [],
+          "params": [],
+          "returns": [],
+          "overloads": [],
+          "is_async": false,
+          "is_meth": true,
+          "is_nodiscard": false,
+          "nodiscard_message": null
+        }
+      ]
+    },
+    {
+      "type": "alias",
+      "name": "demo.Transform",
+      "description": "",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 23
+        }
+      ],
+      "typ": "fun(value: T) -> T",
+      "generics": [
+        {
+          "name": "T",
+          "base": null
+        }
+      ],
+      "members": []
+    },
+    {
+      "type": "alias",
+      "name": "demo.TransformStr",
+      "description": "",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 24
+        }
+      ],
+      "typ": "demo.Transform<string> = fun(value: string) -> string",
+      "generics": [],
+      "members": []
+    },
+    {
+      "type": "alias",
+      "name": "demo.Tree",
+      "description": "",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 27
+        }
+      ],
+      "typ": "(string|demo.Tree[])",
+      "generics": [],
+      "members": []
+    },
+    {
+      "type": "alias",
+      "name": "demo.Twin.One",
+      "description": "Defined exactly like `Twin.Two`.",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 11
+        }
+      ],
+      "typ": "(\"left\"|\"right\")",
+      "generics": [],
+      "members": []
+    },
+    {
+      "type": "alias",
+      "name": "demo.Twin.Two",
+      "description": "Defined exactly like `Twin.Two`.",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 13
+        }
+      ],
+      "typ": "(\"left\"|\"right\")",
+      "generics": [],
+      "members": []
+    },
+    {
+      "type": "alias",
+      "name": "demo.Wrapped",
+      "description": "",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 21
+        }
+      ],
+      "typ": "{ tags: string[], value: T }",
+      "generics": [
+        {
+          "name": "T",
+          "base": null
+        }
+      ],
+      "members": []
+    },
+    {
+      "type": "alias",
+      "name": "demo.WrappedInt",
+      "description": "",
+      "visibility": null,
+      "deprecated": false,
+      "deprecation_reason": null,
+      "tag_content": null,
+      "loc": [
+        {
+          "file": "lua/demo/_meta.lua",
+          "line": 22
+        }
+      ],
+      "typ": "demo.Wrapped<integer> = { tags: string[], value: integer }",
+      "generics": [],
+      "members": []
+    }
+  ],
+  "globals": [],
+  "config": {
+    "completion": {
+      "enable": true,
+      "autoRequire": true,
+      "autoRequireFunction": "require",
+      "autoRequireNamingConvention": "keep",
+      "autoRequireSeparator": ".",
+      "callSnippet": false,
+      "postfix": "@",
+      "baseFunctionIncludesName": true
+    },
+    "diagnostics": {
+      "disable": [],
+      "enable": true,
+      "globals": [],
+      "globalsRegex": [],
+      "severity": {},
+      "enables": [],
+      "diagnosticInterval": 500
+    },
+    "signature": {
+      "detailSignatureHelper": true
+    },
+    "hint": {
+      "enable": true,
+      "paramHint": true,
+      "indexHint": true,
+      "localHint": true,
+      "overrideHint": true,
+      "metaCallHint": true,
+      "enumParamHint": false
+    },
+    "runtime": {
+      "version": "LuaJIT",
+      "requireLikeFunction": [],
+      "frameworkVersions": [],
+      "extensions": [],
+      "requirePattern": [],
+      "nonstandardSymbol": [],
+      "special": {}
+    },
+    "workspace": {
+      "ignoreDir": [],
+      "ignoreGlobs": [],
+      "library": [],
+      "packages": [],
+      "workspaceRoots": [],
+      "preloadFileSize": 0,
+      "encoding": "utf-8",
+      "moduleMap": [],
+      "reindexDuration": 5000,
+      "enableReindex": false
+    },
+    "resource": {
+      "paths": []
+    },
+    "codeLens": {
+      "enable": true
+    },
+    "strict": {
+      "requirePath": false,
+      "typeCall": false,
+      "arrayIndex": true,
+      "metaOverrideFileDefine": true,
+      "docBaseConstMatchBaseType": true
+    },
+    "semanticTokens": {
+      "enable": true,
+      "renderDocumentationMarkup": true
+    },
+    "references": {
+      "enable": true,
+      "fuzzySearch": true,
+      "shortStringSearch": false
+    },
+    "hover": {
+      "enable": true,
+      "customDetail": null
+    },
+    "documentColor": {
+      "enable": true
+    },
+    "codeAction": {
+      "insertSpace": null
+    },
+    "inlineValues": {
+      "enable": true
+    },
+    "doc": {
+      "privateName": [],
+      "knownTags": [],
+      "syntax": "md"
+    },
+    "format": {
+      "externalTool": null,
+      "externalToolRangeFormat": null,
+      "useDiff": false
+    }
+  }
+}
